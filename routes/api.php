@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\CommercialAnalysisController;
 use App\Http\Controllers\Api\CommercialCapabilityController;
 use App\Http\Controllers\Api\CommercialConfigController;
 use App\Http\Controllers\Api\CommercialEvidenceController;
+use App\Http\Controllers\Api\CommercialEvidenceImageController;
 use App\Http\Controllers\Api\CommercialFeedbackController;
 use App\Http\Controllers\Api\LiveBatchController;
 use App\Http\Controllers\Api\LiveConnectorController;
@@ -20,6 +21,9 @@ Route::prefix('v1/live')->name('live.v1.')->middleware(['auth:sanctum', EnsureAp
         Route::get('summary', [CommercialAnalysisController::class, 'summary'])->name('summary');
         Route::get('config', [CommercialConfigController::class, 'show'])->name('config');
         Route::put('capabilities', [CommercialCapabilityController::class, 'update'])->name('capabilities.update');
+        Route::post('evidence-requests/{evidenceRequest}/images/prepare', [CommercialEvidenceImageController::class, 'prepare'])->whereUuid('evidenceRequest')->name('images.prepare');
+        Route::post('evidence-requests/{evidenceRequest}/images', [CommercialEvidenceImageController::class, 'store'])->whereUuid('evidenceRequest')->name('images.store');
+        Route::get('images/{image}', [CommercialEvidenceImageController::class, 'show'])->whereUuid('image')->name('images.show');
         Route::get('evidence-requests', [CommercialEvidenceController::class, 'index'])->name('evidence.index');
         Route::post('evidence-requests/{evidenceRequest}/ack', [CommercialEvidenceController::class, 'ack'])->whereUuid('evidenceRequest')->name('evidence.ack');
         Route::post('evidence-requests/{evidenceRequest}/result', [CommercialEvidenceController::class, 'result'])->whereUuid('evidenceRequest')->name('evidence.result');

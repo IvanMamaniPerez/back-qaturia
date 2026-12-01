@@ -16,8 +16,9 @@ class CommercialConfigController extends Controller
 
         return response()->json([
             'analysisEnabled' => (bool) config('commercial.analysis_enabled'),
-            'evidenceEnabled' => (bool) config('commercial.evidence_enabled'), 'uploadEnabled' => false,
-            'storagePolicy' => 'local_only', 'schemaVersion' => 1, 'taxonomyVersion' => (string) config('commercial.taxonomy_version'),
+            'evidenceEnabled' => (bool) config('commercial.evidence_enabled'), 'uploadEnabled' => (bool) config('commercial.analysis_enabled') && (bool) config('commercial.evidence_enabled'),
+            'storagePolicy' => 'private_upload', 'imageMaxBytes' => (int) config('commercial.images.max_kilobytes') * 1024,
+            'imageMimeTypes' => ['image/jpeg', 'image/png', 'image/webp'], 'shortWindowThresholdMs' => (int) config('commercial.short_window_threshold_ms'), 'schemaVersion' => 1, 'taxonomyVersion' => (string) config('commercial.taxonomy_version'),
         ]);
     }
 }

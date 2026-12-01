@@ -63,6 +63,7 @@ class CommercialEvidenceService
             'live_event_id' => $event->id, 'live_connector_id' => $connector->id,
             'connection_epoch' => $capability->connection_epoch, 'stream_generation' => $capability->stream_generation,
             'policy_version' => $decision['policyVersion'], 'reason_code' => $decision['reasonCode'],
+            'capture_plan' => $this->capturePlan(),
             'status' => 'pending', 'anchor_at' => $event->observed_at, 'expires_at' => $expiresAt,
             'relative_start_ms' => config('commercial.relative_start_ms'), 'relative_end_ms' => config('commercial.relative_end_ms'),
         ]);
@@ -71,6 +72,19 @@ class CommercialEvidenceService
         }
 
         return [...$decision, 'requestId' => $request->id];
+    }
+
+    /** @return list<array{position: string, offsetMs: int}> */
+    private function capturePlan(): array
+    {
+        $start = (int) config('commercial.relative_start_ms');
+        $end = (int) config('commercial.relative_end_ms');
+        abort_unless($end >= $start, 500, 'INVALID_EVIDENCE_WINDOW');
+        $middle = ['position' => 'middle', 'offsetMs' => (int) floor(($start + $end) / 2)];
+
+        return $end - $start < config('commercial.short_window_threshold_ms') ? [$middle] : [
+            ['position' => 'start', 'offsetMs' => $start], $middle, ['position' => 'end', 'offsetMs' => $end],
+        ];
     }
 
     /** @param array<string, mixed> $data */
@@ -121,6 +135,9 @@ class CommercialEvidenceService
 
                 return $request;
             }
+            if (! $result && ! in_array($request->status, self::OPEN_STATUSES, true)) {
+                return $request;
+            }
             if ($request->expires_at->isPast()) {
                 $request->update(['status' => 'expired']);
 
@@ -129,6 +146,10 @@ class CommercialEvidenceService
             abort_unless(config('commercial.analysis_enabled') && config('commercial.evidence_enabled') && in_array($request->status, self::OPEN_STATUSES, true), 409, 'EVIDENCE_REQUEST_CLOSED');
             if ($result) {
                 abort_unless($request->status === 'acknowledged', 409, 'EVIDENCE_ACK_REQUIRED');
+                if ($data['status'] === 'uploaded' || ($request->capture_plan && $data['status'] === 'captured_local')) {
+                    abort_unless($request->capture_plan && $request->frames()->whereHas('image', fn ($query) => $query->whereNull('purged_at')->where('expires_at', '>', now('UTC')))->count() === count($request->capture_plan), 409, 'EVIDENCE_IMAGES_REQUIRED');
+                    abort_unless($data['status'] === 'uploaded', 409, 'EVIDENCE_UPLOAD_REQUIRED');
+                }
                 $request->update(['status' => $data['status'], 'result' => $data, 'result_hash' => $hash]);
             } elseif ($request->status !== 'acknowledged') {
                 $request->update(['status' => 'acknowledged']);

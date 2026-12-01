@@ -81,21 +81,30 @@ class CommercialOperationTransformer implements OperationTransformer
         $result = $this->object([
             'connectorInstanceId' => (new StringType)->format('uuid'), 'connectionEpoch' => (new StringType)->format('uuid'),
             'streamGeneration' => (new StringType)->format('uuid'),
-            'status' => $this->enum(['captured_local', 'not_needed', 'unavailable', 'disabled', 'expired', 'failed', 'canceled']),
+            'status' => $this->enum(['uploaded', 'captured_local', 'not_needed', 'unavailable', 'disabled', 'expired', 'failed', 'canceled']),
             'reasonCode' => (new StringType)->nullable(true), 'evidenceId' => (new StringType)->format('uuid')->nullable(true),
             'sha256' => (new StringType)->nullable(true), 'width' => (new IntegerType)->nullable(true), 'height' => (new IntegerType)->nullable(true),
             'offsetMs' => (new IntegerType)->nullable(true), 'timingQuality' => $this->enum(['exact', 'estimated', 'unmapped'])->nullable(true),
             'localHandle' => (new StringType)->format('uuid')->nullable(true),
         ], ['reasonCode', 'evidenceId', 'sha256', 'width', 'height', 'offsetMs', 'timingQuality', 'localHandle']);
+        $frame = $components->addSchema('CommercialEvidenceFrame', Schema::fromType($this->object([
+            'position' => $this->enum(['start', 'middle', 'end']), 'offsetMs' => new IntegerType,
+            'timingQuality' => $this->enum(['exact', 'estimated']), 'imageId' => (new StringType)->format('uuid'),
+            'sourceSha256' => new StringType, 'sha256' => new StringType, 'mimeType' => $this->enum(['image/jpeg', 'image/png', 'image/webp']),
+            'width' => new IntegerType, 'height' => new IntegerType, 'bytes' => new IntegerType, 'available' => new BooleanType,
+            'capturedAt' => (new StringType)->format('date-time'), 'expiresAt' => (new StringType)->format('date-time'), 'contentPath' => new StringType,
+        ])));
         $command = $components->addSchema('CommercialEvidenceResource', Schema::fromType($this->object([
             'requestId' => (new StringType)->format('uuid'), 'liveSessionId' => (new StringType)->format('uuid'),
             'sourceEventId' => (new StringType)->format('uuid'), 'connectorInstanceId' => (new StringType)->format('uuid'),
             'connectionEpoch' => (new StringType)->format('uuid'), 'streamGeneration' => (new StringType)->format('uuid'),
             'capturePolicyVersion' => new StringType, 'reasonCode' => new StringType,
-            'status' => $this->enum(['pending', 'delivered', 'acknowledged', 'captured_local', 'not_needed', 'unavailable', 'disabled', 'expired', 'failed', 'canceled']),
+            'status' => $this->enum(['pending', 'delivered', 'acknowledged', 'uploaded', 'captured_local', 'not_needed', 'unavailable', 'disabled', 'expired', 'failed', 'canceled']),
             'target' => $this->object(['anchorType' => $this->enum(['comment_observed_at']), 'anchorAt' => (new StringType)->format('date-time'),
                 'relativeStartMs' => new IntegerType, 'relativeEndMs' => new IntegerType, 'alignmentQuality' => $this->enum(['estimated'])]),
-            'storagePolicy' => $this->enum(['local_only']), 'expiresAt' => (new StringType)->format('date-time'),
+            'capture' => (new AnyOf)->setItems([$this->array($this->object(['position' => $this->enum(['start', 'middle', 'end']), 'offsetMs' => new IntegerType])), new NullType]),
+            'images' => $this->array($frame),
+            'storagePolicy' => $this->enum(['private_upload', 'local_only']), 'expiresAt' => (new StringType)->format('date-time'),
             'result' => (new AnyOf)->setItems([$result, new NullType]),
         ])));
         $success = match ($name) {
@@ -103,8 +112,12 @@ class CommercialOperationTransformer implements OperationTransformer
             'live.v1.commercial.evidence.index' => $this->page($command),
             'live.v1.commercial.analyses.feedback' => $this->object(['data' => $analysis]),
             'live.v1.commercial.evidence.ack', 'live.v1.commercial.evidence.result' => $this->object(['data' => $command]),
+            'live.v1.commercial.images.prepare' => $this->object(['uploadRequired' => new BooleanType, 'uploadToken' => (new StringType)->nullable(true), 'evidence' => $command]),
+            'live.v1.commercial.images.store' => $this->object(['reused' => new BooleanType, 'evidence' => $command]),
+            'live.v1.commercial.images.show' => (new StringType)->format('binary'),
             'live.v1.commercial.capabilities.update' => $this->object(['connectorInstanceId' => (new StringType)->format('uuid'), 'expiresAt' => (new StringType)->format('date-time')]),
-            'live.v1.commercial.config' => $this->object(['analysisEnabled' => new BooleanType, 'evidenceEnabled' => new BooleanType, 'uploadEnabled' => (new BooleanType)->enum([false]), 'storagePolicy' => $this->enum(['local_only']), 'schemaVersion' => (new IntegerType)->enum([1]), 'taxonomyVersion' => new StringType]),
+            'live.v1.commercial.config' => $this->object(['analysisEnabled' => new BooleanType, 'evidenceEnabled' => new BooleanType, 'uploadEnabled' => new BooleanType, 'storagePolicy' => $this->enum(['private_upload']),
+                'imageMaxBytes' => new IntegerType, 'imageMimeTypes' => $this->array($this->enum(['image/jpeg', 'image/png', 'image/webp'])), 'shortWindowThresholdMs' => new IntegerType, 'schemaVersion' => (new IntegerType)->enum([1]), 'taxonomyVersion' => new StringType]),
             default => $this->object([
                 'analysisStates' => $this->array($this->object(['status' => $this->enum(['queued', 'processing', 'completed', 'failed']), 'total' => new IntegerType])),
                 'signals' => $this->array($this->object(['signal_key' => new StringType, 'polarity' => $this->enum(['positive', 'negative', 'neutral']), 'comments' => new IntegerType, 'authors' => new IntegerType])),
@@ -113,8 +126,12 @@ class CommercialOperationTransformer implements OperationTransformer
         };
         $operation->tags = ['LIVE Commercial'];
         $operation->responses = array_values(array_filter($operation->responses ?? [], fn ($response): bool => ! $response instanceof Response || (int) $response->code >= 400));
-        $operation->addResponse(Response::make(200)->setContent('application/json', Schema::fromType($success)));
-        foreach ([404 => 'Resource hidden outside the authorized business, session or device.', 409 => 'Closed request, generation, revision or idempotency conflict.', 422 => 'Validation failed. Arbitrary image bytes, URLs and local paths are forbidden.'] as $code => $description) {
+        if ($name === 'live.v1.commercial.images.show') {
+            $operation->addResponse(Response::make(200)->setContent('image/jpeg', Schema::fromType($success))->setContent('image/png', Schema::fromType($success))->setContent('image/webp', Schema::fromType($success)));
+        } else {
+            $operation->addResponse(Response::make(200)->setContent('application/json', Schema::fromType($success)));
+        }
+        foreach ([404 => 'Resource hidden outside the authorized business, session or device.', 409 => 'Closed request, generation, revision or idempotency conflict.', 422 => str_starts_with($name, 'live.v1.commercial.images.') ? 'Validation failed. JPEG, PNG and WebP uploads only; URLs, video and local paths are forbidden.' : 'Validation failed. Arbitrary image bytes, URLs and local paths are forbidden.'] as $code => $description) {
             if (! collect($operation->responses)->contains(fn ($response): bool => $response instanceof Response && (int) $response->code === $code)) {
                 $operation->addResponse(Response::make($code)->setDescription($description)->setContent('application/json', Schema::fromType($this->object(['message' => new StringType]))));
             }

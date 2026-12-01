@@ -364,8 +364,119 @@
                 "title": "CommercialEvidenceDecision",
                 "type": "object"
             },
+            "CommercialEvidenceFrame": {
+                "properties": {
+                    "available": {
+                        "type": "boolean"
+                    },
+                    "bytes": {
+                        "type": "integer"
+                    },
+                    "capturedAt": {
+                        "format": "date-time",
+                        "type": "string"
+                    },
+                    "contentPath": {
+                        "type": "string"
+                    },
+                    "expiresAt": {
+                        "format": "date-time",
+                        "type": "string"
+                    },
+                    "height": {
+                        "type": "integer"
+                    },
+                    "imageId": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "mimeType": {
+                        "enum": [
+                            "image/jpeg",
+                            "image/png",
+                            "image/webp"
+                        ],
+                        "type": "string"
+                    },
+                    "offsetMs": {
+                        "type": "integer"
+                    },
+                    "position": {
+                        "enum": [
+                            "start",
+                            "middle",
+                            "end"
+                        ],
+                        "type": "string"
+                    },
+                    "sha256": {
+                        "type": "string"
+                    },
+                    "sourceSha256": {
+                        "type": "string"
+                    },
+                    "timingQuality": {
+                        "enum": [
+                            "exact",
+                            "estimated"
+                        ],
+                        "type": "string"
+                    },
+                    "width": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "position",
+                    "offsetMs",
+                    "timingQuality",
+                    "imageId",
+                    "sourceSha256",
+                    "sha256",
+                    "mimeType",
+                    "width",
+                    "height",
+                    "bytes",
+                    "available",
+                    "capturedAt",
+                    "expiresAt",
+                    "contentPath"
+                ],
+                "title": "CommercialEvidenceFrame",
+                "type": "object"
+            },
             "CommercialEvidenceResource": {
                 "properties": {
+                    "capture": {
+                        "anyOf": [
+                            {
+                                "items": {
+                                    "properties": {
+                                        "offsetMs": {
+                                            "type": "integer"
+                                        },
+                                        "position": {
+                                            "enum": [
+                                                "start",
+                                                "middle",
+                                                "end"
+                                            ],
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "position",
+                                        "offsetMs"
+                                    ],
+                                    "type": "object"
+                                },
+                                "type": "array"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
                     "capturePolicyVersion": {
                         "type": "string"
                     },
@@ -380,6 +491,12 @@
                     "expiresAt": {
                         "format": "date-time",
                         "type": "string"
+                    },
+                    "images": {
+                        "items": {
+                            "$ref": "#/components/schemas/CommercialEvidenceFrame"
+                        },
+                        "type": "array"
                     },
                     "liveSessionId": {
                         "format": "uuid",
@@ -444,6 +561,7 @@
                                     },
                                     "status": {
                                         "enum": [
+                                            "uploaded",
                                             "captured_local",
                                             "not_needed",
                                             "unavailable",
@@ -499,6 +617,7 @@
                             "pending",
                             "delivered",
                             "acknowledged",
+                            "uploaded",
                             "captured_local",
                             "not_needed",
                             "unavailable",
@@ -511,6 +630,7 @@
                     },
                     "storagePolicy": {
                         "enum": [
+                            "private_upload",
                             "local_only"
                         ],
                         "type": "string"
@@ -565,6 +685,8 @@
                     "reasonCode",
                     "status",
                     "target",
+                    "capture",
+                    "images",
                     "storagePolicy",
                     "expiresAt",
                     "result"
@@ -4669,6 +4791,71 @@
                 "title": "PersonResource",
                 "type": "object"
             },
+            "PrepareCommercialEvidenceImageRequest": {
+                "properties": {
+                    "connectionEpoch": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "connectorInstanceId": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "offsetMs": {
+                        "maximum": 120000,
+                        "minimum": -120000,
+                        "type": "integer"
+                    },
+                    "perceptualHash": {
+                        "pattern": "^[a-f0-9]{16}$",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "position": {
+                        "enum": [
+                            "start",
+                            "middle",
+                            "end"
+                        ],
+                        "type": "string"
+                    },
+                    "sha256": {
+                        "pattern": "^[a-f0-9]{64}$",
+                        "type": "string"
+                    },
+                    "streamGeneration": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "timingQuality": {
+                        "enum": [
+                            "exact",
+                            "estimated"
+                        ],
+                        "type": "string"
+                    },
+                    "visualSignature": {
+                        "pattern": "^[A-Za-z0-9+\\/]{256}$",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "connectorInstanceId",
+                    "connectionEpoch",
+                    "streamGeneration",
+                    "position",
+                    "offsetMs",
+                    "timingQuality",
+                    "sha256"
+                ],
+                "title": "PrepareCommercialEvidenceImageRequest",
+                "type": "object"
+            },
             "ProductResource": {
                 "properties": {
                     "active": {
@@ -5460,6 +5647,26 @@
                 "title": "StoreCommercialCapabilityRequest",
                 "type": "object"
             },
+            "StoreCommercialEvidenceImageRequest": {
+                "properties": {
+                    "image": {
+                        "contentMediaType": "application/octet-stream",
+                        "description": "Maximum file size: 5120 kilobytes.",
+                        "format": "binary",
+                        "type": "string"
+                    },
+                    "uploadToken": {
+                        "maxLength": 4096,
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "uploadToken",
+                    "image"
+                ],
+                "title": "StoreCommercialEvidenceImageRequest",
+                "type": "object"
+            },
             "StoreCommercialEvidenceResultRequest": {
                 "additionalProperties": false,
                 "allOf": [
@@ -5579,6 +5786,7 @@
                     },
                     "status": {
                         "enum": [
+                            "uploaded",
                             "captured_local",
                             "not_needed",
                             "unavailable",
@@ -8953,15 +9161,32 @@
                                         "evidenceEnabled": {
                                             "type": "boolean"
                                         },
+                                        "imageMaxBytes": {
+                                            "type": "integer"
+                                        },
+                                        "imageMimeTypes": {
+                                            "items": {
+                                                "enum": [
+                                                    "image/jpeg",
+                                                    "image/png",
+                                                    "image/webp"
+                                                ],
+                                                "type": "string"
+                                            },
+                                            "type": "array"
+                                        },
                                         "schemaVersion": {
                                             "enum": [
                                                 1
                                             ],
                                             "type": "integer"
                                         },
+                                        "shortWindowThresholdMs": {
+                                            "type": "integer"
+                                        },
                                         "storagePolicy": {
                                             "enum": [
-                                                "local_only"
+                                                "private_upload"
                                             ],
                                             "type": "string"
                                         },
@@ -8969,9 +9194,6 @@
                                             "type": "string"
                                         },
                                         "uploadEnabled": {
-                                            "enum": [
-                                                false
-                                            ],
                                             "type": "boolean"
                                         }
                                     },
@@ -8980,6 +9202,9 @@
                                         "evidenceEnabled",
                                         "uploadEnabled",
                                         "storagePolicy",
+                                        "imageMaxBytes",
+                                        "imageMimeTypes",
+                                        "shortWindowThresholdMs",
                                         "schemaVersion",
                                         "taxonomyVersion"
                                     ],
@@ -9473,6 +9698,348 @@
                 }
             ]
         },
+        "/api/v1/live/sessions/{session}/commercial/evidence-requests/{evidenceRequest}/images": {
+            "post": {
+                "operationId": "live.v1.commercial.images.store.post",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "session",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "evidenceRequest",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "header",
+                        "name": "Accept",
+                        "schema": {
+                            "enum": [
+                                "application/json"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Optional assertion only; must match the authenticated business.",
+                        "in": "header",
+                        "name": "X-Team-ID",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreCommercialEvidenceImageRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "evidence": {
+                                            "$ref": "#/components/schemas/CommercialEvidenceResource"
+                                        },
+                                        "reused": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "reused",
+                                        "evidence"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "description": "Missing, expired or revoked authentication."
+                    },
+                    "403": {
+                        "description": "LIVE permission or business assertion denied."
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Resource hidden outside the authorized business, session or device."
+                    },
+                    "409": {
+                        "description": "Session or connector identity conflicts with an existing authorization."
+                    },
+                    "413": {
+                        "description": "Payload byte limit exceeded."
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Validation failed. JPEG, PNG and WebP uploads only; URLs, video and local paths are forbidden."
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "description": "Error overview.",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Too many requests"
+                    }
+                },
+                "security": [
+                    {
+                        "http": []
+                    },
+                    {
+                        "frontendSession": []
+                    }
+                ],
+                "summary": "Upload one JPEG, PNG or WebP image. The server verifies its SHA-256 and visual fingerprint",
+                "tags": [
+                    "LIVE Commercial"
+                ]
+            },
+            "servers": [
+                {
+                    "url": "/"
+                }
+            ]
+        },
+        "/api/v1/live/sessions/{session}/commercial/evidence-requests/{evidenceRequest}/images/prepare": {
+            "post": {
+                "operationId": "live.v1.commercial.images.prepare.post",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "session",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "evidenceRequest",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "header",
+                        "name": "Accept",
+                        "schema": {
+                            "enum": [
+                                "application/json"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Optional assertion only; must match the authenticated business.",
+                        "in": "header",
+                        "name": "X-Team-ID",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PrepareCommercialEvidenceImageRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "evidence": {
+                                            "$ref": "#/components/schemas/CommercialEvidenceResource"
+                                        },
+                                        "uploadRequired": {
+                                            "type": "boolean"
+                                        },
+                                        "uploadToken": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "uploadRequired",
+                                        "uploadToken",
+                                        "evidence"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "description": "Missing, expired or revoked authentication."
+                    },
+                    "403": {
+                        "description": "LIVE permission or business assertion denied."
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Resource hidden outside the authorized business, session or device."
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Closed request, generation, revision or idempotency conflict."
+                    },
+                    "413": {
+                        "description": "Payload byte limit exceeded."
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Validation failed. JPEG, PNG and WebP uploads only; URLs, video and local paths are forbidden."
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "description": "Error overview.",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Too many requests"
+                    }
+                },
+                "security": [
+                    {
+                        "http": []
+                    },
+                    {
+                        "frontendSession": []
+                    }
+                ],
+                "summary": "Reuse a matching image within this stream's overlapping interval, or issue an upload token",
+                "tags": [
+                    "LIVE Commercial"
+                ]
+            },
+            "servers": [
+                {
+                    "url": "/"
+                }
+            ]
+        },
         "/api/v1/live/sessions/{session}/commercial/evidence-requests/{evidenceRequest}/result": {
             "post": {
                 "operationId": "live.v1.commercial.evidence.result.post",
@@ -9633,7 +10200,173 @@
                         "frontendSession": []
                     }
                 ],
-                "summary": "Metadata only. Identical retry returns the stored result; conflicting retry returns 409",
+                "summary": "Finish after all planned images are uploaded or reused. Identical retry returns the stored result; conflicting retry returns 409",
+                "tags": [
+                    "LIVE Commercial"
+                ]
+            },
+            "servers": [
+                {
+                    "url": "/"
+                }
+            ]
+        },
+        "/api/v1/live/sessions/{session}/commercial/images/{image}": {
+            "get": {
+                "operationId": "live.v1.commercial.images.show.get",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "session",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "image",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "header",
+                        "name": "Accept",
+                        "schema": {
+                            "enum": [
+                                "application/json"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Optional assertion only; must match the authenticated business.",
+                        "in": "header",
+                        "name": "X-Team-ID",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "image/jpeg": {
+                                "schema": {
+                                    "format": "binary",
+                                    "type": "string"
+                                }
+                            },
+                            "image/png": {
+                                "schema": {
+                                    "format": "binary",
+                                    "type": "string"
+                                }
+                            },
+                            "image/webp": {
+                                "schema": {
+                                    "format": "binary",
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "description": "Missing, expired or revoked authentication."
+                    },
+                    "403": {
+                        "description": "LIVE permission or business assertion denied."
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Resource hidden outside the authorized business, session or device."
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Closed request, generation, revision or idempotency conflict."
+                    },
+                    "413": {
+                        "description": "Payload byte limit exceeded."
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Validation failed. JPEG, PNG and WebP uploads only; URLs, video and local paths are forbidden."
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "description": "Error overview.",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Too many requests"
+                    }
+                },
+                "security": [
+                    {
+                        "http": []
+                    },
+                    {
+                        "frontendSession": []
+                    }
+                ],
+                "summary": "Private bytes; authorization and session membership are checked on every read",
                 "tags": [
                     "LIVE Commercial"
                 ]

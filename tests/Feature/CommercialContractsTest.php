@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Resources\CommercialAnalysisResource;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\Process\Process;
 
 require_once __DIR__.'/../Support/commercial.php';
@@ -13,7 +15,7 @@ test('commercial publication preserves all legacy operation revisions and the di
         expect($actual[$operation])->toBe($revision, $operation);
     }
     $new = array_filter(array_keys($actual), fn (string $id): bool => str_starts_with($id, 'live.v1.commercial.'));
-    expect($new)->toHaveCount(8);
+    expect($new)->toHaveCount(11);
     $version = json_decode(file_get_contents(base_path('contracts/contract-version.json')), true, 512, JSON_THROW_ON_ERROR);
     expect($version['diagnostics_count'])->toBe(44);
 });
@@ -70,6 +72,31 @@ for payload in [dict(identity, status='captured_local'), dict(valid, width=None)
 PYTHON
     ], base_path());
 
+    $process->run();
+
+    expect($process->isSuccessful())->toBeTrue($process->getErrorOutput());
+});
+
+test('image upload and config responses conform to the published commercial schemas', function () {
+    config(['commercial.analysis_enabled' => true, 'commercial.evidence_enabled' => true, 'app.key' => 'base64:'.base64_encode(str_repeat('x', 32))]);
+    Storage::fake('commercial_evidence');
+    [$event, $command, $identity, $uri] = commercialCapture();
+    $this->withToken(commercialToken($event))->postJson($uri.'/'.$command->id.'/ack', $identity)->assertOk();
+    $file = UploadedFile::fake()->image('capture.png', 64, 64);
+    $prepare = $this->postJson($uri.'/'.$command->id.'/images/prepare', [...$identity, ...$command->capture_plan[1], 'timingQuality' => 'estimated', 'sha256' => hash('sha256', $file->getContent())])->assertOk();
+    $upload = $this->post($uri.'/'.$command->id.'/images', ['uploadToken' => $prepare->json('uploadToken'), 'image' => $file], ['Accept' => 'application/json'])->assertOk();
+    $config = $this->getJson('/api/v1/live/sessions/'.$event->live_session_id.'/commercial/config')->assertOk();
+    $payload = ['live.v1.commercial.images.prepare.post' => $prepare->json(), 'live.v1.commercial.images.store.post' => $upload->json(), 'live.v1.commercial.config.get' => $config->json()];
+    $process = new Process(['python3', '-c', <<<'PYTHON'
+import json, sys
+from jsonschema import Draft202012Validator, FormatChecker, RefResolver
+spec = json.load(open('contracts/openapi.json'))
+operations = {operation['operationId']: operation for path in spec['paths'].values() for operation in path.values() if isinstance(operation, dict) and 'operationId' in operation}
+for name, sample in json.load(sys.stdin).items():
+    schema = operations[name]['responses']['200']['content']['application/json']['schema']
+    Draft202012Validator(schema, resolver=RefResolver.from_schema(spec), format_checker=FormatChecker()).validate(sample)
+PYTHON
+    ], base_path(), null, json_encode($payload, JSON_THROW_ON_ERROR));
     $process->run();
 
     expect($process->isSuccessful())->toBeTrue($process->getErrorOutput());

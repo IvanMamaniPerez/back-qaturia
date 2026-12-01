@@ -19,6 +19,9 @@ return [
         'live.v1.commercial.evidence.index',
         'live.v1.commercial.evidence.ack',
         'live.v1.commercial.evidence.result',
+        'live.v1.commercial.images.prepare',
+        'live.v1.commercial.images.store',
+        'live.v1.commercial.images.show',
         'live.v1.commercial.analyses.feedback',
 
         'live.v1.events.ingest',

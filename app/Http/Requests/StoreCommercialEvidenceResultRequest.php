@@ -9,7 +9,7 @@ class StoreCommercialEvidenceResultRequest extends AcknowledgeCommercialEvidence
     {
         return [
             ...parent::rules(),
-            'status' => ['required', 'string', 'in:captured_local,not_needed,unavailable,disabled,expired,failed,canceled'],
+            'status' => ['required', 'string', 'in:uploaded,captured_local,not_needed,unavailable,disabled,expired,failed,canceled'],
             'reasonCode' => ['nullable', 'string', 'in:NO_MEDIA_SOURCE,MEDIA_DISABLED,MEDIA_WINDOW_EXPIRED,STREAM_GENERATION_MISMATCH,TIMELINE_UNMAPPED,STORAGE_LIMIT,DECODER_FAILURE,ACCOUNT_SCOPE_CHANGED,RECORDING_UNREADABLE'],
             'evidenceId' => ['required_if:status,captured_local', 'nullable', 'uuid'],
             'sha256' => ['required_if:status,captured_local', 'nullable', 'string', 'regex:/^[a-f0-9]{64}$/'],

@@ -41,6 +41,7 @@ x-php-service: &php-service
     environment: *app-environment
     volumes:
         - .:/app
+        - ./docker/php/commercial-uploads.ini:/usr/local/etc/php/conf.d/commercial-uploads.ini:ro
         - app-vendor:/app/vendor
         - app-storage:/app/storage
         - app-bootstrap-cache:/app/bootstrap/cache

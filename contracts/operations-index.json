@@ -1,5 +1,5 @@
 {
-    "contract_sha256": "84f2e553f920be2ae6719ff3795bdb5af3ed996cb8b706b0bd02c07269cc1424",
+    "contract_sha256": "ce285afb248aa0a5a57d856e5718fe57ee7179d4e3b2ca3228062b99877701cb",
     "operations": [
         {
             "description": "",
@@ -1180,7 +1180,7 @@
             "method": "GET",
             "operationId": "live.v1.commercial.config.get",
             "path": "/api/v1/live/sessions/{session}/commercial/config",
-            "revision": "f0850f55c838e908972202dd8409cee8bbc5a0b1fe49df256252f7bb0dc0380e",
+            "revision": "b4c587d4c6fd5de5a67bbd837b1a7f640223fb89df1f4d37d06a2a0beed1d53f",
             "status": "inferred",
             "summary": "Public capture configuration only. Catalog prices, proprietary rules and provider secrets are omitted",
             "tags": [
@@ -1194,7 +1194,7 @@
             "method": "POST",
             "operationId": "live.v1.commercial.evidence.ack.post",
             "path": "/api/v1/live/sessions/{session}/commercial/evidence-requests/{evidenceRequest}/ack",
-            "revision": "b9ddd64a7400ea1f2a648c463ade3a22d1915d9b0e4bae7440ccd0df573ae338",
+            "revision": "b9a50588f656065612895639ac95fa7dc89710e4ab2f88ee496849c399c8f62e",
             "status": "inferred",
             "summary": "Taking a command is separate from reporting a capture. Repeated ACK is idempotent",
             "tags": [
@@ -1208,7 +1208,7 @@
             "method": "GET",
             "operationId": "live.v1.commercial.evidence.index.get",
             "path": "/api/v1/live/sessions/{session}/commercial/evidence-requests",
-            "revision": "80d55f8761b8c53a59521c8e026902c780aaea21ab48649c67b66499a0aac57e",
+            "revision": "8f01f90fddcb81259409f1e6a10f6965bffd2d686ef1122390b7ee1f2c185a3f",
             "status": "inferred",
             "summary": "Durable commands for this authorized user/device/epoch/generation. Polling works without WebSockets",
             "tags": [
@@ -1222,13 +1222,55 @@
             "method": "POST",
             "operationId": "live.v1.commercial.evidence.result.post",
             "path": "/api/v1/live/sessions/{session}/commercial/evidence-requests/{evidenceRequest}/result",
-            "revision": "aecf4f40a7f93a12b947886d9df65cf0e471ee875659338e10ce91f2b777e671",
+            "revision": "143bc41126633b1cc4f19c51b2ef2b390c42a7ba45ab0c476013d8aa9c2229a9",
             "status": "inferred",
-            "summary": "Metadata only. Identical retry returns the stored result; conflicting retry returns 409",
+            "summary": "Finish after all planned images are uploaded or reused. Identical retry returns the stored result; conflicting retry returns 409",
             "tags": [
                 "LIVE Commercial"
             ],
             "url_path": "//api/v1/live/sessions/{session}/commercial/evidence-requests/{evidenceRequest}/result"
+        },
+        {
+            "description": "",
+            "limitations": [],
+            "method": "POST",
+            "operationId": "live.v1.commercial.images.prepare.post",
+            "path": "/api/v1/live/sessions/{session}/commercial/evidence-requests/{evidenceRequest}/images/prepare",
+            "revision": "011faa24d397e2735dafd0ea0401828e837d03e8b70b37490cd8050e6cbfdaae",
+            "status": "inferred",
+            "summary": "Reuse a matching image within this stream's overlapping interval, or issue an upload token",
+            "tags": [
+                "LIVE Commercial"
+            ],
+            "url_path": "//api/v1/live/sessions/{session}/commercial/evidence-requests/{evidenceRequest}/images/prepare"
+        },
+        {
+            "description": "",
+            "limitations": [],
+            "method": "GET",
+            "operationId": "live.v1.commercial.images.show.get",
+            "path": "/api/v1/live/sessions/{session}/commercial/images/{image}",
+            "revision": "5c659ab7294d49cafda212abf342eebe24c17b6ad6b626bdffd5b9486afd489b",
+            "status": "inferred",
+            "summary": "Private bytes; authorization and session membership are checked on every read",
+            "tags": [
+                "LIVE Commercial"
+            ],
+            "url_path": "//api/v1/live/sessions/{session}/commercial/images/{image}"
+        },
+        {
+            "description": "",
+            "limitations": [],
+            "method": "POST",
+            "operationId": "live.v1.commercial.images.store.post",
+            "path": "/api/v1/live/sessions/{session}/commercial/evidence-requests/{evidenceRequest}/images",
+            "revision": "6054e2e717aab5d2c2adf49f2da6450cc22bb0ae0769c0fb24fbd14ebc3698a1",
+            "status": "inferred",
+            "summary": "Upload one JPEG, PNG or WebP image. The server verifies its SHA-256 and visual fingerprint",
+            "tags": [
+                "LIVE Commercial"
+            ],
+            "url_path": "//api/v1/live/sessions/{session}/commercial/evidence-requests/{evidenceRequest}/images"
         },
         {
             "description": "",

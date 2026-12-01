@@ -16,6 +16,8 @@ RUN install-php-extensions \
 
 COPY --from=composer /usr/bin/composer /usr/bin/composer
 
+COPY docker/php/commercial-uploads.ini /usr/local/etc/php/conf.d/commercial-uploads.ini
+
 WORKDIR /app
 
 COPY composer.json composer.lock ./

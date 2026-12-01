@@ -1,8 +1,6 @@
 <?php
 
-use App\Models\CommercialEvidenceRequest;
 use App\Models\LiveConnector;
-use App\Models\LiveEventReceipt;
 use App\Models\User;
 use App\Services\CommercialAnalysisService;
 use App\Services\CommercialEvidenceService;
@@ -14,29 +12,10 @@ beforeEach(function () {
     config(['commercial.analysis_enabled' => true, 'commercial.evidence_enabled' => true]);
 });
 
-function commercialCapture(): array
-{
-    $event = commercialEvent('quiero esa');
-    $receipt = LiveEventReceipt::factory()->create(['live_event_id' => $event->id]);
-    $connector = LiveConnector::findOrFail($event->live_connector_id);
-    $generation = (string) Str::uuid();
-    $data = [
-        'connectorInstanceId' => $connector->connector_instance_id,
-        'connectionEpoch' => $receipt->connection_epoch, 'streamGeneration' => $generation,
-        'mediaAvailable' => true, 'consent' => true, 'captureEnabled' => true, 'horizonMs' => 30000, 'remainingCaptures' => 2,
-    ];
-    app(CommercialEvidenceService::class)->capability($connector, $data);
-    $analysis = completeCommercial($event);
-    $command = CommercialEvidenceRequest::where('analysis_id', $analysis->id)->firstOrFail();
-    $identity = array_intersect_key($data, array_flip(['connectorInstanceId', 'connectionEpoch', 'streamGeneration']));
-    $uri = '/api/v1/live/sessions/'.$event->live_session_id.'/commercial/evidence-requests';
-
-    return [$event, $command, $identity, $uri];
-}
-
-test('durable evidence polling ACK result and retry are independent from interpretation', function () {
+test('legacy local evidence polling ACK result and retry remain compatible', function () {
     $this->freezeTime();
     [$event, $command, $identity, $uri] = commercialCapture();
+    $command->update(['capture_plan' => null]);
     $token = commercialToken($event);
     $this->withToken($token)->getJson($uri.'?'.http_build_query($identity))->assertOk()
         ->assertJsonPath('data.0.requestId', $command->id)->assertJsonPath('data.0.storagePolicy', 'local_only');
@@ -55,7 +34,7 @@ test('durable evidence polling ACK result and retry are independent from interpr
 test('evidence expires while analysis and demand remain completed', function () {
     $this->freezeTime();
     [$event, $command, $identity, $uri] = commercialCapture();
-    $this->travel(31)->seconds();
+    $this->travel(121)->seconds();
 
     $this->withToken(commercialToken($event))->postJson($uri.'/'.$command->id.'/ack', $identity)->assertOk()->assertJsonPath('data.status', 'expired');
 

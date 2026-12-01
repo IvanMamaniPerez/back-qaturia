@@ -24,7 +24,8 @@ class EnsureLiveAccess
         if ($request->hasHeader('X-Team-ID')) {
             abort_unless((string) $request->header('X-Team-ID') === (string) $user->team_id, 403, 'BUSINESS_MISMATCH');
         }
-        abort_if(strlen($request->getContent()) > config('live.max_batch_bytes'), 413, 'BATCH_TOO_LARGE');
+        $maxBytes = $request->routeIs('live.v1.commercial.images.store') ? (config('commercial.images.max_kilobytes') + 64) * 1024 : config('live.max_batch_bytes');
+        abort_if(max((int) $request->server('CONTENT_LENGTH', 0), strlen($request->getContent())) > $maxBytes, 413, 'BATCH_TOO_LARGE');
 
         return $next($request);
     }

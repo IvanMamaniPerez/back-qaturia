@@ -29,6 +29,13 @@ return [
     */
 
     'disks' => [
+        'commercial_evidence' => [
+            'driver' => 'local',
+            'root' => storage_path('app/commercial-evidence'),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+        ],
 
         'local' => [
             'driver' => 'local',
