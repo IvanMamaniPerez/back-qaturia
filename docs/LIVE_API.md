@@ -98,7 +98,7 @@ Los estados de conector y eventos con `sourceKind: connector` siempre usan ident
 
 Cobertura registra primera/última observación y cierre observado por instancia/época. Los huecos entre épocas y el tiempo posterior a `lastObservedAt` son no verificados; un intervalo abierto no garantiza continuidad hasta ahora. No se unen ni facturan intervalos superpuestos y no se calculan minutos comerciales. `coverageQuality: observed_only` declara esta limitación. No se implementa análisis visual, leads/pedidos automáticos ni procesamiento de los tipos reservados `live.evidence.captured.v1`, `live.product.exposure.v1` y `live.product.match.v1`; actualmente se rechazan como no soportados.
 
-## Validación y condiciones pendientes
+## Validación y cierre de la etapa backend
 
 Pruebas HTTP focalizadas: `php artisan test --compact tests/Feature/LiveIngestionTest.php tests/Feature/LiveContractTest.php tests/Tenancy/LiveBusinessIsolationTest.php`.
 
@@ -106,13 +106,13 @@ Concurrencia real: `vendor/bin/pest --configuration=phpunit.live-pgsql.xml --com
 
 Contrato: ejecutar el perfil SQLite temporal migrado de [API_CONTRACTS.md](API_CONTRACTS.md) y `composer api:docs`. Validar fixtures con `python3 -m unittest discover -s tests/Support -p test_live_contract.py` usando `jsonschema`; CI fija la misma dependencia que ya utilizaba para OpenAPI. Los tests verifican las ocho operaciones LIVE exactas, las 77 CRM preservadas, tipos de versión, payloads cerrados, IDs/rutas y baseline de 44 diagnósticos.
 
-La fixture normalizada es transferible al consumidor para contrastarla con sus nuevos esquemas Zod. El `@qaturia/contracts` auditado todavía define eventos internos `comment.received`, `evidence.updated`, `status.changed`, etc., y un envelope distinto con `businessId`/`receivedAt` suministrados por cliente. Su cliente anterior usa `/api/live/events`. Es necesario adaptar esa salida al contrato normalizado, incluir el tag `LIVE` o sus operationIds en la selección del consumidor y regenerar Orval; esos esquemas internos no prueban compatibilidad con QAT-04.
+La fixture normalizada es transferible al consumidor para contrastarla con sus esquemas Zod. La integración frontend debe adaptar sus eventos internos al envelope HTTP normalizado, incluir el tag `LIVE` o sus operationIds en la selección del consumidor y generar el cliente desde el OpenAPI oficial. Los esquemas internos del consumidor no sustituyen el contrato de transporte ni autorizan enviar empresa o tiempos asignados por el servidor.
 
-**QAT-04 no se considera completada extremo a extremo:** queda pendiente recibir eventos desde el conector real con el adaptador frontend actualizado y comprobar reintentos/reconexión sobre una sala autorizada. Las pruebas HTTP/fixtures y la generación de cliente no sustituyen esa prueba. No se modificó el frontend ni se migró la base comercial como parte de la validación local.
+**La etapa backend queda completada para desarrollo al 1 de diciembre de 2026.** Incluye la ingestión, autorización, persistencia, consultas, proyecciones y contrato HTTP descritos en esta guía. La integración frontend y la comprobación del conector real, reintentos y reconexión sobre una sala autorizada pertenecen a la siguiente etapa. El cierre backend no declara QAT-04 completada extremo a extremo. No se modificó el frontend ni se migró la base comercial durante este cierre.
 
 ## Informe contractual de esta entrega
 
-API contract changed frente a `main` (`90d3a8b`):
+API contract changed respecto a la base previa a la integración (`90d3a8b`):
 
 - `contract_sha256`: `21ae77e25dd009a25543222f4d1d9734ef2b3fac230ab77767f747a49e69220d`.
 - Operaciones agregadas: las ocho `live.v1.*` de la tabla anterior. Modificadas/eliminadas: ninguna.
@@ -123,8 +123,8 @@ API contract changed frente a `main` (`90d3a8b`):
 - OpenAPI oficial y tres pruebas JSON Schema correctas; Orval 8.48 genera el cliente y `tsc --noEmit` lo compila.
 - Prueba por HTTP real en servidor/base aislados: autenticación nativa y registro correctos; 12 aceptados, 12 duplicados al reintentar, historial de 12, comentario eliminado en proyección, cierre confirmado y cobertura consultable. Request y respuesta reales validados contra OpenAPI. Esto no representa una conexión TikTok real.
 
-El formato de los PHP modificados pasa Pint y PHPStan pasa sin errores. El check global `composer lint:check` conserva un fallo en `modules/crm/resources/lang/es/lang.php` (`single_quote`), reproducido en una copia limpia del commit base; ese archivo no cambió. Los fallos de traducciones (1023 frente a 1029 entradas) y de la expectativa de moneda distinta de PEN también se reprodujeron en esa base y no se modificaron como parte de QAT-04.
+El cierre corrige los seis textos comerciales ausentes en la traducción española y su formato de comillas. La prueba de aislamiento asigna USD a una empresa y exige que la otra conserve PEN, el valor predeterminado, sin modificar la configuración monetaria de la aplicación. Los fallos heredados de traducciones, moneda y formato quedan resueltos.
 
 Pruebas PostgreSQL ejecutadas: 2 de concurrencia LIVE (19 aserciones) y las 4 existentes de variantes (38 aserciones), todas correctas, cada grupo en su base dedicada. La prueba ajustada del seeder conserva los 152 permisos CRM y exige exactamente `live.ingest`/`live.read` sin grants automáticos; sus 8 casos pasan (413 aserciones). La suite general se ejecuta proporcionando `APP_KEY` temporal, porque el CLI local no tiene una clave configurada.
 
-Resultado final de la suite general con `APP_KEY` de pruebas: **323 ejecutadas, 321 correctas y los dos fallos heredados anteriores**, sin los 29 errores ambientales de la primera ejecución. Los casos LIVE y el bootstrap ajustado pasan. La tarea conserva pendientes la integración con el conector real y los gates generales heredados; no se declara validación global completamente verde.
+Validación local de cierre: **`composer ci:check` correcto, con 323 pruebas y 9071 aserciones**, Pint global y PHPStan sin errores. Se repitieron las 2 pruebas PostgreSQL LIVE (19 aserciones) y las 4 de variantes (38 aserciones) en un contenedor temporal dedicado, retirado al terminar. `composer api:docs` pasó con SQLite temporal migrada y reportó `API contract unchanged`, sin diferencias de operaciones, esquemas o diagnósticos respecto a los artefactos ya publicados en la rama. OpenAPI y las 3 pruebas JSON Schema pasan; Orval 8.48.0 genera el cliente y TypeScript lo compila en un directorio temporal. Quedan pendientes únicamente las comprobaciones de integración frontend y conector real de la siguiente etapa.

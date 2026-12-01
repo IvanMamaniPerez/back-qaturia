@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'business_name' => 'nombre comercial',
+    'legal_name' => 'razón social',
+    'tax_id' => 'número de identificación tributaria (RUC)',
+    'fiscal_address' => 'domicilio fiscal',
+    'business_email' => 'correo electrónico de la empresa',
+    'business_phone' => 'teléfono de la empresa',
     'profile' => 'perfil',
     'profile_subtitle' => 'Administra la información de tu cuenta, contraseña y configuración de seguridad.',
     'profile_information' => 'información del perfil',
@@ -371,8 +377,8 @@ return [
     'role_stored' => 'rol guardado',
     'role_updated' => 'rol actualizado',
     'role_deleted' => 'rol eliminado',
-    'role_cant_be_updated' => "No se puede actualizar el rol.",
-    'role_cant_be_deleted' => "No se puede eliminar el rol.",
+    'role_cant_be_updated' => 'No se puede actualizar el rol.',
+    'role_cant_be_deleted' => 'No se puede eliminar el rol.',
     'roles' => 'roles',
     'add_role' => 'agregar rol',
     'create_role' => 'crear rol',
@@ -900,7 +906,7 @@ return [
     'clicksend_connect_intro' => 'Conecta ClickSend para enviar campañas de SMS de marketing desde el CRM.',
     'clicksend_connected' => 'ClickSend está conectado.',
     'clicksend_not_configured' => 'ClickSend no está configurado. Para enviar campañas de SMS, agrega tus credenciales en',
-    'sign_up_for_clicksend' => "¿No tienes una cuenta de ClickSend? Regístrate en",
+    'sign_up_for_clicksend' => '¿No tienes una cuenta de ClickSend? Regístrate en',
     'connected' => 'conectado',
     'disconnected' => 'desconectado',
     'disconnect' => 'desconectar',
@@ -909,7 +915,7 @@ return [
 
     // Autenticación del portal
     'already_have_account' => '¿Ya tienes una cuenta?',
-    'dont_have_account' => "¿No tienes una cuenta?",
+    'dont_have_account' => '¿No tienes una cuenta?',
 
     // Funcionalidades
     'feature' => 'funcionalidad',
@@ -941,7 +947,7 @@ return [
     'voted_at' => 'votado el',
     'public' => 'público',
     'user' => 'usuario',
-    'submit_feature_intro' => "Comparte lo que te gustaría que se incorporara. Otras personas podrán votar y comentar tu idea.",
+    'submit_feature_intro' => 'Comparte lo que te gustaría que se incorporara. Otras personas podrán votar y comentar tu idea.',
 
     // Módulo de monitoreo
     'monitors' => 'monitores',
@@ -1001,7 +1007,7 @@ return [
     'view_feature' => 'ver funcionalidad',
 
     // Notificación de invitación de usuario
-    'user_invitation_subject' => "Te han invitado a :app",
+    'user_invitation_subject' => 'Te han invitado a :app',
     'user_invitation_greeting' => 'Hola:',
     'user_invitation_intro' => ':inviter te ha invitado a unirte a :app.',
     'user_invitation_team_line' => 'Equipo: :team',

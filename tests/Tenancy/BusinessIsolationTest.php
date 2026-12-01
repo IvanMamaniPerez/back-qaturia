@@ -131,17 +131,17 @@ test('business identity is never inherited from global settings or another compa
         $settings->set('vat_number', 'ALPHA-TAX');
         $settings->set('legal_name', 'Alpha Legal');
         $settings->set('invoice_terms', 'Alpha only');
-        $settings->set('currency', 'PEN');
+        $settings->set('currency', 'USD');
         $settings->set('tax_rate', 18);
         expect($settings->get('vat_number'))->toBe('ALPHA-TAX')
             ->and($settings->first('team'))->toBeInstanceOf(Business::class)
-            ->and(Setting::currency()->value)->toBe('PEN')
+            ->and(Setting::currency()->value)->toBe('USD')
             ->and(Setting::where('name', 'tax_rate')->firstOrFail()->value)->toBe('18');
     });
     $context->run($b->team_id, function () {
         $settings = app('laravel-crm.settings');
         expect($settings->get('vat_number'))->toBe('RUC-Beta')
-            ->and(Setting::currency()->value)->not->toBe('PEN')
+            ->and(Setting::currency()->value)->toBe('PEN')
             ->and($settings->get('invoice_terms'))->toBeNull();
         $settings->set('vat_number', null);
         expect($settings->get('vat_number'))->toBeNull();
