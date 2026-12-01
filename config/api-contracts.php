@@ -12,6 +12,15 @@ return [
     'excluded_routes' => [],
     'additional_api_paths' => ['api/v1/live'],
     'routes' => [
+        'live.v1.commercial.analyses.index',
+        'live.v1.commercial.summary',
+        'live.v1.commercial.config',
+        'live.v1.commercial.capabilities.update',
+        'live.v1.commercial.evidence.index',
+        'live.v1.commercial.evidence.ack',
+        'live.v1.commercial.evidence.result',
+        'live.v1.commercial.analyses.feedback',
+
         'live.v1.events.ingest',
         'live.v1.coverage.index',
         'live.v1.sessions.index',

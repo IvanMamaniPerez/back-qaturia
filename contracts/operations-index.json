@@ -1,5 +1,5 @@
 {
-    "contract_sha256": "21ae77e25dd009a25543222f4d1d9734ef2b3fac230ab77767f747a49e69220d",
+    "contract_sha256": "84f2e553f920be2ae6719ff3795bdb5af3ed996cb8b706b0bd02c07269cc1424",
     "operations": [
         {
             "description": "",
@@ -1131,6 +1131,118 @@
                 "quotes"
             ],
             "url_path": "/crm/api/v2/quotes/{quote}"
+        },
+        {
+            "description": "",
+            "limitations": [],
+            "method": "PATCH",
+            "operationId": "live.v1.commercial.analyses.feedback.patch",
+            "path": "/api/v1/live/sessions/{session}/commercial/analyses/{analysis}/feedback",
+            "revision": "42f36e710a5730a4881b9116c93251ccc545bee1611931e64c8137fcae1d2cf2",
+            "status": "inferred",
+            "summary": "Append a human revision and reproject demand without issuing captures or transactions",
+            "tags": [
+                "LIVE Commercial"
+            ],
+            "url_path": "//api/v1/live/sessions/{session}/commercial/analyses/{analysis}/feedback"
+        },
+        {
+            "description": "",
+            "limitations": [],
+            "method": "GET",
+            "operationId": "live.v1.commercial.analyses.index.get",
+            "path": "/api/v1/live/sessions/{session}/commercial/analyses",
+            "revision": "6baba821d588052bfff5bc1fd3b213dfd2f4c05d146172e07b4f8a39e4341f5e",
+            "status": "inferred",
+            "summary": "Incremental analysis changes, including queued and failed states. Ingestion ACK is independent",
+            "tags": [
+                "LIVE Commercial"
+            ],
+            "url_path": "//api/v1/live/sessions/{session}/commercial/analyses"
+        },
+        {
+            "description": "",
+            "limitations": [],
+            "method": "PUT",
+            "operationId": "live.v1.commercial.capabilities.update.put",
+            "path": "/api/v1/live/sessions/{session}/commercial/capabilities",
+            "revision": "6929169d9e15b436cf05f15cea910dad0be60c545f2bc2f91f64dd5edd3b85ed",
+            "status": "inferred",
+            "summary": "Announce short-lived local capture capability and consent, independent of recording and vision",
+            "tags": [
+                "LIVE Commercial"
+            ],
+            "url_path": "//api/v1/live/sessions/{session}/commercial/capabilities"
+        },
+        {
+            "description": "",
+            "limitations": [],
+            "method": "GET",
+            "operationId": "live.v1.commercial.config.get",
+            "path": "/api/v1/live/sessions/{session}/commercial/config",
+            "revision": "f0850f55c838e908972202dd8409cee8bbc5a0b1fe49df256252f7bb0dc0380e",
+            "status": "inferred",
+            "summary": "Public capture configuration only. Catalog prices, proprietary rules and provider secrets are omitted",
+            "tags": [
+                "LIVE Commercial"
+            ],
+            "url_path": "//api/v1/live/sessions/{session}/commercial/config"
+        },
+        {
+            "description": "",
+            "limitations": [],
+            "method": "POST",
+            "operationId": "live.v1.commercial.evidence.ack.post",
+            "path": "/api/v1/live/sessions/{session}/commercial/evidence-requests/{evidenceRequest}/ack",
+            "revision": "b9ddd64a7400ea1f2a648c463ade3a22d1915d9b0e4bae7440ccd0df573ae338",
+            "status": "inferred",
+            "summary": "Taking a command is separate from reporting a capture. Repeated ACK is idempotent",
+            "tags": [
+                "LIVE Commercial"
+            ],
+            "url_path": "//api/v1/live/sessions/{session}/commercial/evidence-requests/{evidenceRequest}/ack"
+        },
+        {
+            "description": "",
+            "limitations": [],
+            "method": "GET",
+            "operationId": "live.v1.commercial.evidence.index.get",
+            "path": "/api/v1/live/sessions/{session}/commercial/evidence-requests",
+            "revision": "80d55f8761b8c53a59521c8e026902c780aaea21ab48649c67b66499a0aac57e",
+            "status": "inferred",
+            "summary": "Durable commands for this authorized user/device/epoch/generation. Polling works without WebSockets",
+            "tags": [
+                "LIVE Commercial"
+            ],
+            "url_path": "//api/v1/live/sessions/{session}/commercial/evidence-requests"
+        },
+        {
+            "description": "",
+            "limitations": [],
+            "method": "POST",
+            "operationId": "live.v1.commercial.evidence.result.post",
+            "path": "/api/v1/live/sessions/{session}/commercial/evidence-requests/{evidenceRequest}/result",
+            "revision": "aecf4f40a7f93a12b947886d9df65cf0e471ee875659338e10ce91f2b777e671",
+            "status": "inferred",
+            "summary": "Metadata only. Identical retry returns the stored result; conflicting retry returns 409",
+            "tags": [
+                "LIVE Commercial"
+            ],
+            "url_path": "//api/v1/live/sessions/{session}/commercial/evidence-requests/{evidenceRequest}/result"
+        },
+        {
+            "description": "",
+            "limitations": [],
+            "method": "GET",
+            "operationId": "live.v1.commercial.summary.get",
+            "path": "/api/v1/live/sessions/{session}/commercial/summary",
+            "revision": "af610b116f914d04c3fed20e8e3fb4ef21fb23b84a61f3d554e9defb06096a65",
+            "status": "inferred",
+            "summary": "Demand counts are comment signals, never verified sales, payments, reservations or stock",
+            "tags": [
+                "LIVE Commercial"
+            ],
+            "url_path": "//api/v1/live/sessions/{session}/commercial/summary"
         },
         {
             "description": "",

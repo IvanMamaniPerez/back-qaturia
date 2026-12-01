@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class LiveIngestionService
 {
-    public function __construct(private LiveEventSchema $schema, private LiveProjectionService $projections) {}
+    public function __construct(private LiveEventSchema $schema, private LiveProjectionService $projections, private CommercialAnalysisService $commercial) {}
 
     /**
      * @param  list<mixed>  $events
@@ -120,6 +120,7 @@ class LiveIngestionService
             'sequence' => $event['sequence'], 'fingerprint' => $fingerprint, 'envelope' => $event, 'received_at' => $receivedAt,
         ]);
         $this->projections->observeCoverage($session, $connector->id, $event);
+        $this->commercial->enqueue($stored);
 
         return [...$result, 'status' => $duplicate ? 'duplicate' : 'accepted', 'canonicalEventId' => $stored->id];
     }

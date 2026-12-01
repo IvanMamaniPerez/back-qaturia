@@ -9,7 +9,12 @@ use Illuminate\Support\Facades\DB;
 require __DIR__.'/../../vendor/autoload.php';
 $app = require __DIR__.'/../../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
-config(['database.default' => 'pgsql', 'database.connections.pgsql.database' => 'qaturia_live_test', 'laravel-crm.teams' => false]);
+
+$database = getenv('DB_DATABASE') ?: 'qaturia_live_test';
+if ($database !== 'qaturia_live_test' && ! preg_match('/^qaturia_commercial_test_[0-9]+$/', $database)) {
+    throw new RuntimeException('Dedicated LIVE test database required.');
+}
+config(['database.default' => 'pgsql', 'database.connections.pgsql.database' => $database, 'laravel-crm.teams' => false]);
 DB::purge('pgsql');
 if (! $app->environment('testing')) {
     throw new RuntimeException('Testing environment required.');

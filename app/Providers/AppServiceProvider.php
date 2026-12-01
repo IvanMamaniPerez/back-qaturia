@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Business;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Observers\CommercialCatalogObserver;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -16,6 +17,8 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use VentureDrake\LaravelCrm\Models\Product;
+use VentureDrake\LaravelCrm\Models\ProductVariation;
 use VentureDrake\LaravelCrm\Support\BusinessContext;
 use VentureDrake\LaravelCrm\Support\BusinessIntegrity;
 
@@ -36,6 +39,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        Product::observe(CommercialCatalogObserver::class);
+        ProductVariation::observe(CommercialCatalogObserver::class);
         RateLimiter::for('live', fn (Request $request): Limit => Limit::perMinute(config('live.requests_per_minute'))
             ->by((string) $request->user()?->team_id.':'.(string) $request->user()?->id));
         Gate::before(function ($user, string $ability, array $arguments = []) {

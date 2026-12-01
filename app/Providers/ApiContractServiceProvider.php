@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Support\ApiContracts\CommercialOperationTransformer;
 use App\Support\ApiContracts\LiveOperationTransformer;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
@@ -105,6 +106,7 @@ class ApiContractServiceProvider extends ServiceProvider
                 $operation->parameters = array_values($parameters);
             })
             ->withOperationTransformers(LiveOperationTransformer::class)
+            ->withOperationTransformers(CommercialOperationTransformer::class)
             ->withDocumentTransformers(function (OpenApi $document): void {
                 $document->components->addSecurityScheme('frontendSession', SecurityScheme::apiKey('cookie', config('session.cookie'))->setDescription('Sanctum stateful SPA session. First GET /sanctum/csrf-cookie; send credentials and X-XSRF-TOKEN for unsafe requests from a configured stateful origin.'));
             });

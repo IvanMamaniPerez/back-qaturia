@@ -9,7 +9,7 @@ test('official artifacts publish eight LIVE operations independently and retain 
     $repository = new ContractRepository;
     $snapshot = $repository->snapshot(base_path('contracts'));
     $operations = $repository->operations($snapshot['spec']);
-    $live = array_filter(array_keys($operations), fn ($id) => str_starts_with($id, 'live.v1.'));
+    $live = array_filter(array_keys($operations), fn ($id) => str_starts_with($id, 'live.v1.') && ! str_starts_with($id, 'live.v1.commercial.'));
     sort($live);
     expect($live)->toBe([
         'live.v1.connectors.destroy.delete', 'live.v1.connectors.store.post', 'live.v1.coverage.index.get',

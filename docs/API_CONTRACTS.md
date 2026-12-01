@@ -295,3 +295,9 @@ Para actualizar solo la documentación no ejecutar migraciones contra una base c
 LIVE publica ocho operaciones propias `live.v1.*`, tag `LIVE`, mediante el mismo generador e índice oficial. Sus paths completos `/api/v1/live/*` sobrescriben el servidor con `/`; las operaciones CRM conservan sus identificadores, paths y servidor anteriores. La detección de rutas sin clasificar también cubre el prefijo LIVE. No hay un generador ni allowlist automáticos adicionales.
 
 El contrato normalizado, la autorización de instancias, la idempotencia PostgreSQL, las consultas y condiciones pendientes de integración están en [LIVE_API.md](LIVE_API.md). Las fixtures transferibles están en `tests/Fixtures/live-v1.batch.json`. La fixture Orval usa `getBaseUrlFromSpecification` para respetar el servidor de cada dominio. Los 44 diagnósticos originales siguen siendo la línea base; ninguna operación LIVE debe introducir diagnósticos nuevos o modificados.
+
+## Motor comercial determinista LIVE v1
+
+Las ocho operaciones `live.v1.commercial.*` amplían la superficie autorizada con análisis incrementales, resumen, configuración pública, heartbeat de capacidades locales, polling de evidencia, ACK, resultado exclusivamente de metadatos y corrección humana. El artefacto completo pasa de 85 a 93 operaciones; los contratos CRM y de ingesta anteriores conservan sus revisiones y los 44 diagnósticos existentes.
+
+`CommercialInterpretation` publica taxonomía multilabel, entidades con spans/polaridad/procedencia, referencias CRM y la decisión de evidencia. Los comandos usan `local_only`; no se añade upload, proveedor LLM ni envío de respuestas. La configuración está OFF por defecto. Los detalles de autorización, cursores, revisión, rollout y límites del benchmark están en [COMMERCIAL_INTELLIGENCE.md](COMMERCIAL_INTELLIGENCE.md); la evaluación sin efectos para consumidores está en [SIMULATION_REPLAY.md](SIMULATION_REPLAY.md).

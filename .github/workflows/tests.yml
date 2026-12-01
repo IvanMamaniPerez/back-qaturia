@@ -34,6 +34,9 @@ jobs:
       - name: Setup Application
         run: composer setup
 
+      - name: Install existing contract validator for HTTP schema tests
+        run: python3 -m pip install 'jsonschema==4.25.1'
+
       - name: Run CI Checks
         run: composer ci:check
 
@@ -43,19 +46,19 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_DB: qaturia_live_test
+          POSTGRES_DB: qaturia_commercial_test_1
           POSTGRES_USER: qaturia_test
           POSTGRES_PASSWORD: test-only-password
         ports: ['5432:5432']
         options: >-
-          --health-cmd="pg_isready -U qaturia_test -d qaturia_live_test"
+          --health-cmd="pg_isready -U qaturia_test -d qaturia_commercial_test_1"
           --health-interval=5s --health-timeout=5s --health-retries=12
     env:
       APP_ENV: testing
       DB_CONNECTION: pgsql
       DB_HOST: 127.0.0.1
       DB_PORT: '5432'
-      DB_DATABASE: qaturia_live_test
+      DB_DATABASE: qaturia_commercial_test_1
       DB_USERNAME: qaturia_test
       DB_PASSWORD: test-only-password
       DB_URL: ''
@@ -79,5 +82,5 @@ jobs:
           composer install --no-scripts --no-interaction --prefer-dist --no-progress
           php artisan package:discover --no-interaction
           php artisan key:generate --no-interaction
-      - name: Verify durable LIVE concurrency on PostgreSQL
-        run: vendor/bin/pest --configuration=phpunit.live-pgsql.xml --compact
+      - name: Verify durable LIVE and commercial concurrency on PostgreSQL
+        run: vendor/bin/pest --configuration=phpunit.commercial-pgsql.xml --compact

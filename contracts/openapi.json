@@ -52,6 +52,824 @@
             }
         },
         "schemas": {
+            "AcknowledgeCommercialEvidenceRequest": {
+                "properties": {
+                    "connectionEpoch": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "connectorInstanceId": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "streamGeneration": {
+                        "format": "uuid",
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "connectorInstanceId",
+                    "connectionEpoch",
+                    "streamGeneration"
+                ],
+                "title": "AcknowledgeCommercialEvidenceRequest",
+                "type": "object"
+            },
+            "CommercialAnalysis": {
+                "properties": {
+                    "active": {
+                        "type": "boolean"
+                    },
+                    "analyzer_version": {
+                        "type": "string"
+                    },
+                    "business_id": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "format": "date-time",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "duration_ms": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "failure_code": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "interpretation": {
+                        "additionalProperties": {},
+                        "type": [
+                            "object",
+                            "null"
+                        ]
+                    },
+                    "live_event_id": {
+                        "type": "string"
+                    },
+                    "live_session_id": {
+                        "type": "string"
+                    },
+                    "revision": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "format": "date-time",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "business_id",
+                    "live_session_id",
+                    "live_event_id",
+                    "analyzer_version",
+                    "revision",
+                    "active",
+                    "status",
+                    "interpretation",
+                    "failure_code",
+                    "duration_ms",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "CommercialAnalysis",
+                "type": "object"
+            },
+            "CommercialAnalysisResource": {
+                "properties": {
+                    "active": {
+                        "type": "boolean"
+                    },
+                    "analyzerVersion": {
+                        "type": "string"
+                    },
+                    "createdAt": {
+                        "format": "date-time",
+                        "type": "string"
+                    },
+                    "durationMs": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "failureCode": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "id": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "interpretation": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/CommercialInterpretation"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "liveSessionId": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "revision": {
+                        "type": "integer"
+                    },
+                    "sourceEventId": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "status": {
+                        "enum": [
+                            "queued",
+                            "processing",
+                            "completed",
+                            "failed"
+                        ],
+                        "type": "string"
+                    },
+                    "updatedAt": {
+                        "format": "date-time",
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "liveSessionId",
+                    "sourceEventId",
+                    "analyzerVersion",
+                    "revision",
+                    "active",
+                    "status",
+                    "interpretation",
+                    "failureCode",
+                    "durationMs",
+                    "createdAt",
+                    "updatedAt"
+                ],
+                "title": "CommercialAnalysisResource",
+                "type": "object"
+            },
+            "CommercialEntityMention": {
+                "properties": {
+                    "normalizedValue": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "properties": {
+                                    "amount": {
+                                        "type": "string"
+                                    },
+                                    "currency": {
+                                        "enum": [
+                                            "PEN",
+                                            "USD"
+                                        ],
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "amount",
+                                    "currency"
+                                ],
+                                "type": "object"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "origin": {
+                        "enum": [
+                            "explicit",
+                            "inferred",
+                            "catalog",
+                            "human"
+                        ],
+                        "type": "string"
+                    },
+                    "polarity": {
+                        "enum": [
+                            "positive",
+                            "negative",
+                            "neutral"
+                        ],
+                        "type": "string"
+                    },
+                    "sourceSpan": {
+                        "items": {
+                            "type": "integer"
+                        },
+                        "maxItems": 2,
+                        "minItems": 2,
+                        "type": "array"
+                    },
+                    "sourceText": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "enum": [
+                            "PRODUCT_CODE",
+                            "PRODUCT_CATEGORY",
+                            "PRODUCT_NAME",
+                            "COLOR",
+                            "SIZE",
+                            "QUANTITY",
+                            "CURRENCY_AMOUNT",
+                            "DESTINATION",
+                            "NEGATION",
+                            "TEMPORAL_REFERENCE",
+                            "ANAPHORIC_REFERENCE",
+                            "PAYMENT_METHOD"
+                        ],
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "type",
+                    "sourceText",
+                    "sourceSpan",
+                    "normalizedValue",
+                    "polarity",
+                    "origin"
+                ],
+                "title": "CommercialEntityMention",
+                "type": "object"
+            },
+            "CommercialEvidenceDecision": {
+                "properties": {
+                    "decision": {
+                        "enum": [
+                            "evidence_not_needed",
+                            "evidence_requested",
+                            "media_unavailable"
+                        ],
+                        "type": "string"
+                    },
+                    "policyVersion": {
+                        "type": "string"
+                    },
+                    "reasonCode": {
+                        "type": "string"
+                    },
+                    "requestId": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "status": {
+                        "enum": [
+                            "not_needed",
+                            "pending",
+                            "unavailable",
+                            "disabled",
+                            "expired"
+                        ],
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "decision",
+                    "status",
+                    "reasonCode",
+                    "policyVersion"
+                ],
+                "title": "CommercialEvidenceDecision",
+                "type": "object"
+            },
+            "CommercialEvidenceResource": {
+                "properties": {
+                    "capturePolicyVersion": {
+                        "type": "string"
+                    },
+                    "connectionEpoch": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "connectorInstanceId": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "expiresAt": {
+                        "format": "date-time",
+                        "type": "string"
+                    },
+                    "liveSessionId": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "reasonCode": {
+                        "type": "string"
+                    },
+                    "requestId": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "result": {
+                        "anyOf": [
+                            {
+                                "properties": {
+                                    "connectionEpoch": {
+                                        "format": "uuid",
+                                        "type": "string"
+                                    },
+                                    "connectorInstanceId": {
+                                        "format": "uuid",
+                                        "type": "string"
+                                    },
+                                    "evidenceId": {
+                                        "format": "uuid",
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "height": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "localHandle": {
+                                        "format": "uuid",
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "offsetMs": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "reasonCode": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "sha256": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "status": {
+                                        "enum": [
+                                            "captured_local",
+                                            "not_needed",
+                                            "unavailable",
+                                            "disabled",
+                                            "expired",
+                                            "failed",
+                                            "canceled"
+                                        ],
+                                        "type": "string"
+                                    },
+                                    "streamGeneration": {
+                                        "format": "uuid",
+                                        "type": "string"
+                                    },
+                                    "timingQuality": {
+                                        "enum": [
+                                            "exact",
+                                            "estimated",
+                                            "unmapped",
+                                            null
+                                        ],
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "width": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "connectorInstanceId",
+                                    "connectionEpoch",
+                                    "streamGeneration",
+                                    "status"
+                                ],
+                                "type": "object"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "sourceEventId": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "status": {
+                        "enum": [
+                            "pending",
+                            "delivered",
+                            "acknowledged",
+                            "captured_local",
+                            "not_needed",
+                            "unavailable",
+                            "disabled",
+                            "expired",
+                            "failed",
+                            "canceled"
+                        ],
+                        "type": "string"
+                    },
+                    "storagePolicy": {
+                        "enum": [
+                            "local_only"
+                        ],
+                        "type": "string"
+                    },
+                    "streamGeneration": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "target": {
+                        "properties": {
+                            "alignmentQuality": {
+                                "enum": [
+                                    "estimated"
+                                ],
+                                "type": "string"
+                            },
+                            "anchorAt": {
+                                "format": "date-time",
+                                "type": "string"
+                            },
+                            "anchorType": {
+                                "enum": [
+                                    "comment_observed_at"
+                                ],
+                                "type": "string"
+                            },
+                            "relativeEndMs": {
+                                "type": "integer"
+                            },
+                            "relativeStartMs": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "anchorType",
+                            "anchorAt",
+                            "relativeStartMs",
+                            "relativeEndMs",
+                            "alignmentQuality"
+                        ],
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "requestId",
+                    "liveSessionId",
+                    "sourceEventId",
+                    "connectorInstanceId",
+                    "connectionEpoch",
+                    "streamGeneration",
+                    "capturePolicyVersion",
+                    "reasonCode",
+                    "status",
+                    "target",
+                    "storagePolicy",
+                    "expiresAt",
+                    "result"
+                ],
+                "title": "CommercialEvidenceResource",
+                "type": "object"
+            },
+            "CommercialIntentPrediction": {
+                "properties": {
+                    "code": {
+                        "enum": [
+                            "PRICE_INQUIRY",
+                            "AVAILABILITY_INQUIRY",
+                            "VARIANT_INQUIRY",
+                            "PRODUCT_DETAILS",
+                            "SHIPPING_INQUIRY",
+                            "PAYMENT_METHOD_INQUIRY",
+                            "PROMOTION_INQUIRY",
+                            "PURCHASE_INTEREST",
+                            "PURCHASE_REQUEST",
+                            "RESERVATION_REQUEST",
+                            "PAYMENT_CLAIM",
+                            "ORDER_STATUS_INQUIRY",
+                            "COMPLAINT",
+                            "HUMAN_ASSISTANCE",
+                            "SHOW_PRODUCT",
+                            "SHOW_AGAIN",
+                            "PRODUCT_COMPARISON",
+                            "PRODUCT_PREFERENCE",
+                            "PRODUCT_REJECTION",
+                            "GREETING",
+                            "SOCIAL_INTERACTION",
+                            "SPAM",
+                            "UNKNOWN"
+                        ],
+                        "type": "string"
+                    },
+                    "evidenceSpans": {
+                        "items": {
+                            "items": {
+                                "type": "integer"
+                            },
+                            "maxItems": 2,
+                            "minItems": 2,
+                            "type": "array"
+                        },
+                        "type": "array"
+                    },
+                    "origin": {
+                        "enum": [
+                            "rules",
+                            "human"
+                        ],
+                        "type": "string"
+                    },
+                    "score": {
+                        "type": "null"
+                    }
+                },
+                "required": [
+                    "code",
+                    "score",
+                    "origin",
+                    "evidenceSpans"
+                ],
+                "title": "CommercialIntentPrediction",
+                "type": "object"
+            },
+            "CommercialInterpretation": {
+                "properties": {
+                    "action": {
+                        "enum": [
+                            "OBSERVE",
+                            "RECOMMEND",
+                            "DRAFT_RESPONSE",
+                            "REQUIRE_APPROVAL",
+                            "ABSTAIN"
+                        ],
+                        "type": "string"
+                    },
+                    "analyzerVersion": {
+                        "type": "string"
+                    },
+                    "cacheStatus": {
+                        "enum": [
+                            "cache_hit_exact",
+                            "cache_miss"
+                        ],
+                        "type": "string"
+                    },
+                    "catalogRevision": {
+                        "type": "string"
+                    },
+                    "entities": {
+                        "items": {
+                            "$ref": "#/components/schemas/CommercialEntityMention"
+                        },
+                        "type": "array"
+                    },
+                    "evidence": {
+                        "$ref": "#/components/schemas/CommercialEvidenceDecision"
+                    },
+                    "intents": {
+                        "items": {
+                            "$ref": "#/components/schemas/CommercialIntentPrediction"
+                        },
+                        "type": "array"
+                    },
+                    "language": {
+                        "enum": [
+                            "es-PE"
+                        ],
+                        "type": "string"
+                    },
+                    "lexiconVersion": {
+                        "type": "string"
+                    },
+                    "llm": {
+                        "properties": {
+                            "called": {
+                                "enum": [
+                                    false
+                                ],
+                                "type": "boolean"
+                            },
+                            "reasonCode": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "called",
+                            "reasonCode"
+                        ],
+                        "type": "object"
+                    },
+                    "normalizedText": {
+                        "type": "string"
+                    },
+                    "productReferences": {
+                        "items": {
+                            "$ref": "#/components/schemas/CommercialProductReference"
+                        },
+                        "type": "array"
+                    },
+                    "productStatus": {
+                        "enum": [
+                            "EXPLICIT_CONFIRMED",
+                            "CONTEXT_CONFIRMED",
+                            "SUGGESTED",
+                            "UNRESOLVED",
+                            "NOT_APPLICABLE",
+                            "CONFLICTING_EVIDENCE"
+                        ],
+                        "type": "string"
+                    },
+                    "reasonCodes": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array"
+                    },
+                    "schemaVersion": {
+                        "enum": [
+                            1
+                        ],
+                        "type": "integer"
+                    },
+                    "searchText": {
+                        "type": "string"
+                    },
+                    "spanUnit": {
+                        "enum": [
+                            "unicode_code_points"
+                        ],
+                        "type": "string"
+                    },
+                    "taxonomyVersion": {
+                        "type": "string"
+                    },
+                    "tokens": {
+                        "items": {
+                            "properties": {
+                                "source": {
+                                    "type": "string"
+                                },
+                                "span": {
+                                    "items": {
+                                        "type": "integer"
+                                    },
+                                    "maxItems": 2,
+                                    "minItems": 2,
+                                    "type": "array"
+                                },
+                                "value": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "source",
+                                "value",
+                                "span"
+                            ],
+                            "type": "object"
+                        },
+                        "type": "array"
+                    },
+                    "uncertainty": {
+                        "enum": [
+                            "uncertain",
+                            "unresolved",
+                            "conflicting",
+                            null
+                        ],
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "schemaVersion",
+                    "taxonomyVersion",
+                    "analyzerVersion",
+                    "lexiconVersion",
+                    "language",
+                    "normalizedText",
+                    "searchText",
+                    "spanUnit",
+                    "tokens",
+                    "intents",
+                    "entities",
+                    "productStatus",
+                    "productReferences",
+                    "uncertainty",
+                    "reasonCodes",
+                    "action",
+                    "llm",
+                    "evidence"
+                ],
+                "title": "CommercialInterpretation",
+                "type": "object"
+            },
+            "CommercialProductReference": {
+                "properties": {
+                    "contextEventId": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "match": {
+                        "enum": [
+                            "exact_code",
+                            "exact_alias",
+                            "lexical_candidate",
+                            "same_author_prior_event",
+                            "human_review"
+                        ],
+                        "type": "string"
+                    },
+                    "origin": {
+                        "enum": [
+                            "catalog",
+                            "inferred",
+                            "human"
+                        ],
+                        "type": "string"
+                    },
+                    "polarity": {
+                        "enum": [
+                            "positive",
+                            "negative"
+                        ],
+                        "type": "string"
+                    },
+                    "productId": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "enum": [
+                            "EXPLICIT_CONFIRMED",
+                            "CONTEXT_CONFIRMED",
+                            "SUGGESTED",
+                            "UNRESOLVED",
+                            "NOT_APPLICABLE",
+                            "CONFLICTING_EVIDENCE"
+                        ],
+                        "type": "string"
+                    },
+                    "variationId": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "productId",
+                    "variationId",
+                    "status",
+                    "origin",
+                    "match",
+                    "polarity"
+                ],
+                "title": "CommercialProductReference",
+                "type": "object"
+            },
             "DealResource": {
                 "properties": {
                     "amount": {
@@ -4592,6 +5410,219 @@
                 "title": "ResetAccountPasswordRequest",
                 "type": "object"
             },
+            "StoreCommercialCapabilityRequest": {
+                "properties": {
+                    "captureEnabled": {
+                        "type": "boolean"
+                    },
+                    "connectionEpoch": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "connectorInstanceId": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "consent": {
+                        "type": "boolean"
+                    },
+                    "horizonMs": {
+                        "maximum": 120000,
+                        "minimum": 0,
+                        "type": "integer"
+                    },
+                    "mediaAvailable": {
+                        "type": "boolean"
+                    },
+                    "remainingCaptures": {
+                        "maximum": 1000,
+                        "minimum": 0,
+                        "type": "integer"
+                    },
+                    "streamGeneration": {
+                        "format": "uuid",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "connectorInstanceId",
+                    "connectionEpoch",
+                    "streamGeneration",
+                    "mediaAvailable",
+                    "consent",
+                    "captureEnabled",
+                    "horizonMs",
+                    "remainingCaptures"
+                ],
+                "title": "StoreCommercialCapabilityRequest",
+                "type": "object"
+            },
+            "StoreCommercialEvidenceResultRequest": {
+                "additionalProperties": false,
+                "allOf": [
+                    {
+                        "if": {
+                            "properties": {
+                                "status": {
+                                    "const": "captured_local"
+                                }
+                            },
+                            "required": [
+                                "status"
+                            ]
+                        },
+                        "then": {
+                            "properties": {
+                                "evidenceId": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                },
+                                "height": {
+                                    "maximum": 8192,
+                                    "minimum": 1,
+                                    "type": "integer"
+                                },
+                                "sha256": {
+                                    "pattern": "^[a-f0-9]{64}$",
+                                    "type": "string"
+                                },
+                                "timingQuality": {
+                                    "enum": [
+                                        "exact",
+                                        "estimated",
+                                        "unmapped"
+                                    ],
+                                    "type": "string"
+                                },
+                                "width": {
+                                    "maximum": 8192,
+                                    "minimum": 1,
+                                    "type": "integer"
+                                }
+                            },
+                            "required": [
+                                "evidenceId",
+                                "sha256",
+                                "width",
+                                "height",
+                                "timingQuality"
+                            ]
+                        }
+                    }
+                ],
+                "properties": {
+                    "connectionEpoch": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "connectorInstanceId": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "evidenceId": {
+                        "format": "uuid",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "height": {
+                        "maximum": 8192,
+                        "minimum": 1,
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "localHandle": {
+                        "format": "uuid",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "offsetMs": {
+                        "maximum": 120000,
+                        "minimum": -120000,
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "reasonCode": {
+                        "enum": [
+                            "NO_MEDIA_SOURCE",
+                            "MEDIA_DISABLED",
+                            "MEDIA_WINDOW_EXPIRED",
+                            "STREAM_GENERATION_MISMATCH",
+                            "TIMELINE_UNMAPPED",
+                            "STORAGE_LIMIT",
+                            "DECODER_FAILURE",
+                            "ACCOUNT_SCOPE_CHANGED",
+                            "RECORDING_UNREADABLE",
+                            null
+                        ],
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "sha256": {
+                        "pattern": "^[a-f0-9]{64}$",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "status": {
+                        "enum": [
+                            "captured_local",
+                            "not_needed",
+                            "unavailable",
+                            "disabled",
+                            "expired",
+                            "failed",
+                            "canceled"
+                        ],
+                        "type": "string"
+                    },
+                    "streamGeneration": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "timingQuality": {
+                        "enum": [
+                            "exact",
+                            "estimated",
+                            "unmapped",
+                            null
+                        ],
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "width": {
+                        "maximum": 8192,
+                        "minimum": 1,
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "connectorInstanceId",
+                    "connectionEpoch",
+                    "streamGeneration",
+                    "status"
+                ],
+                "title": "StoreCommercialEvidenceResultRequest",
+                "type": "object"
+            },
             "StoreDealRequest": {
                 "properties": {
                     "amount": {
@@ -5619,6 +6650,130 @@
                     "title"
                 ],
                 "title": "StoreQuoteRequest",
+                "type": "object"
+            },
+            "UpdateCommercialFeedbackRequest": {
+                "properties": {
+                    "entities": {
+                        "items": {
+                            "properties": {
+                                "normalizedValue": {
+                                    "maxLength": 255,
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "polarity": {
+                                    "enum": [
+                                        "positive",
+                                        "negative",
+                                        "neutral"
+                                    ],
+                                    "type": "string"
+                                },
+                                "sourceSpan": {
+                                    "items": {
+                                        "maximum": 4000,
+                                        "minimum": 0,
+                                        "type": "integer"
+                                    },
+                                    "maxItems": 2,
+                                    "minItems": 2,
+                                    "type": "array"
+                                },
+                                "type": {
+                                    "enum": [
+                                        "PRODUCT_CODE",
+                                        "PRODUCT_CATEGORY",
+                                        "PRODUCT_NAME",
+                                        "COLOR",
+                                        "SIZE",
+                                        "QUANTITY",
+                                        "CURRENCY_AMOUNT",
+                                        "DESTINATION",
+                                        "NEGATION",
+                                        "TEMPORAL_REFERENCE",
+                                        "ANAPHORIC_REFERENCE",
+                                        "PAYMENT_METHOD"
+                                    ],
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "type",
+                                "sourceSpan",
+                                "normalizedValue",
+                                "polarity"
+                            ],
+                            "type": "object"
+                        },
+                        "maxItems": 100,
+                        "type": "array"
+                    },
+                    "idempotencyKey": {
+                        "format": "uuid",
+                        "type": "string"
+                    },
+                    "intentCodes": {
+                        "items": {
+                            "enum": [
+                                "PRICE_INQUIRY",
+                                "AVAILABILITY_INQUIRY",
+                                "VARIANT_INQUIRY",
+                                "PRODUCT_DETAILS",
+                                "SHIPPING_INQUIRY",
+                                "PAYMENT_METHOD_INQUIRY",
+                                "PROMOTION_INQUIRY",
+                                "PURCHASE_INTEREST",
+                                "PURCHASE_REQUEST",
+                                "RESERVATION_REQUEST",
+                                "PAYMENT_CLAIM",
+                                "ORDER_STATUS_INQUIRY",
+                                "COMPLAINT",
+                                "HUMAN_ASSISTANCE",
+                                "SHOW_PRODUCT",
+                                "SHOW_AGAIN",
+                                "PRODUCT_COMPARISON",
+                                "PRODUCT_PREFERENCE",
+                                "PRODUCT_REJECTION",
+                                "GREETING",
+                                "SOCIAL_INTERACTION",
+                                "SPAM",
+                                "UNKNOWN"
+                            ],
+                            "type": "string"
+                        },
+                        "maxItems": 23,
+                        "minItems": 1,
+                        "type": "array",
+                        "uniqueItems": true
+                    },
+                    "productId": {
+                        "maxLength": 255,
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "reason": {
+                        "maxLength": 1000,
+                        "minLength": 3,
+                        "type": "string"
+                    },
+                    "variationId": {
+                        "maxLength": 255,
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "idempotencyKey",
+                    "reason"
+                ],
+                "title": "UpdateCommercialFeedbackRequest",
                 "type": "object"
             },
             "UpdateDealRequest": {
@@ -7190,6 +8345,1518 @@
                 ],
                 "tags": [
                     "LIVE"
+                ]
+            },
+            "servers": [
+                {
+                    "url": "/"
+                }
+            ]
+        },
+        "/api/v1/live/sessions/{session}/commercial/analyses": {
+            "get": {
+                "operationId": "live.v1.commercial.analyses.index.get",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "session",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "cursor",
+                        "schema": {
+                            "maxLength": 512,
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "per_page",
+                        "schema": {
+                            "maximum": 100,
+                            "minimum": 1,
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "status",
+                        "schema": {
+                            "enum": [
+                                "queued",
+                                "processing",
+                                "completed",
+                                "failed"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "header",
+                        "name": "Accept",
+                        "schema": {
+                            "enum": [
+                                "application/json"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Optional assertion only; must match the authenticated business.",
+                        "in": "header",
+                        "name": "X-Team-ID",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "items": {
+                                                "$ref": "#/components/schemas/CommercialAnalysisResource"
+                                            },
+                                            "type": "array"
+                                        },
+                                        "hasMore": {
+                                            "type": "boolean"
+                                        },
+                                        "nextCursor": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "nextCursor",
+                                        "hasMore"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "description": "Missing, expired or revoked authentication."
+                    },
+                    "403": {
+                        "description": "LIVE permission or business assertion denied."
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Resource hidden outside the authorized business, session or device."
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Closed request, generation, revision or idempotency conflict."
+                    },
+                    "413": {
+                        "description": "Payload byte limit exceeded."
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Validation failed. Arbitrary image bytes, URLs and local paths are forbidden."
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "description": "Error overview.",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Too many requests"
+                    }
+                },
+                "security": [
+                    {
+                        "http": []
+                    },
+                    {
+                        "frontendSession": []
+                    }
+                ],
+                "summary": "Incremental analysis changes, including queued and failed states. Ingestion ACK is independent",
+                "tags": [
+                    "LIVE Commercial"
+                ]
+            },
+            "servers": [
+                {
+                    "url": "/"
+                }
+            ]
+        },
+        "/api/v1/live/sessions/{session}/commercial/analyses/{analysis}/feedback": {
+            "patch": {
+                "operationId": "live.v1.commercial.analyses.feedback.patch",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "session",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "analysis",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "header",
+                        "name": "Accept",
+                        "schema": {
+                            "enum": [
+                                "application/json"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Optional assertion only; must match the authenticated business.",
+                        "in": "header",
+                        "name": "X-Team-ID",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateCommercialFeedbackRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/CommercialAnalysisResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "description": "Missing, expired or revoked authentication."
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                "COMMERCIAL_REVIEW_PERMISSION_DENIED"
+                                            ],
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "An error"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Resource hidden outside the authorized business, session or device."
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Closed request, generation, revision or idempotency conflict."
+                    },
+                    "413": {
+                        "description": "Payload byte limit exceeded."
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Validation failed. Arbitrary image bytes, URLs and local paths are forbidden."
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "description": "Error overview.",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Too many requests"
+                    }
+                },
+                "security": [
+                    {
+                        "http": []
+                    },
+                    {
+                        "frontendSession": []
+                    }
+                ],
+                "summary": "Append a human revision and reproject demand without issuing captures or transactions",
+                "tags": [
+                    "LIVE Commercial"
+                ]
+            },
+            "servers": [
+                {
+                    "url": "/"
+                }
+            ]
+        },
+        "/api/v1/live/sessions/{session}/commercial/capabilities": {
+            "put": {
+                "operationId": "live.v1.commercial.capabilities.update.put",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "session",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "header",
+                        "name": "Accept",
+                        "schema": {
+                            "enum": [
+                                "application/json"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Optional assertion only; must match the authenticated business.",
+                        "in": "header",
+                        "name": "X-Team-ID",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreCommercialCapabilityRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "connectorInstanceId": {
+                                            "format": "uuid",
+                                            "type": "string"
+                                        },
+                                        "expiresAt": {
+                                            "format": "date-time",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "connectorInstanceId",
+                                        "expiresAt"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "description": "Missing, expired or revoked authentication."
+                    },
+                    "403": {
+                        "description": "LIVE permission or business assertion denied."
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Resource hidden outside the authorized business, session or device."
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Closed request, generation, revision or idempotency conflict."
+                    },
+                    "413": {
+                        "description": "Payload byte limit exceeded."
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Validation failed. Arbitrary image bytes, URLs and local paths are forbidden."
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "description": "Error overview.",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Too many requests"
+                    }
+                },
+                "security": [
+                    {
+                        "http": []
+                    },
+                    {
+                        "frontendSession": []
+                    }
+                ],
+                "summary": "Announce short-lived local capture capability and consent, independent of recording and vision",
+                "tags": [
+                    "LIVE Commercial"
+                ]
+            },
+            "servers": [
+                {
+                    "url": "/"
+                }
+            ]
+        },
+        "/api/v1/live/sessions/{session}/commercial/config": {
+            "get": {
+                "operationId": "live.v1.commercial.config.get",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "session",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "header",
+                        "name": "Accept",
+                        "schema": {
+                            "enum": [
+                                "application/json"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Optional assertion only; must match the authenticated business.",
+                        "in": "header",
+                        "name": "X-Team-ID",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "analysisEnabled": {
+                                            "type": "boolean"
+                                        },
+                                        "evidenceEnabled": {
+                                            "type": "boolean"
+                                        },
+                                        "schemaVersion": {
+                                            "enum": [
+                                                1
+                                            ],
+                                            "type": "integer"
+                                        },
+                                        "storagePolicy": {
+                                            "enum": [
+                                                "local_only"
+                                            ],
+                                            "type": "string"
+                                        },
+                                        "taxonomyVersion": {
+                                            "type": "string"
+                                        },
+                                        "uploadEnabled": {
+                                            "enum": [
+                                                false
+                                            ],
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "analysisEnabled",
+                                        "evidenceEnabled",
+                                        "uploadEnabled",
+                                        "storagePolicy",
+                                        "schemaVersion",
+                                        "taxonomyVersion"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "description": "Missing, expired or revoked authentication."
+                    },
+                    "403": {
+                        "description": "LIVE permission or business assertion denied."
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Resource hidden outside the authorized business, session or device."
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Closed request, generation, revision or idempotency conflict."
+                    },
+                    "413": {
+                        "description": "Payload byte limit exceeded."
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Validation failed. Arbitrary image bytes, URLs and local paths are forbidden."
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "description": "Error overview.",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Too many requests"
+                    }
+                },
+                "security": [
+                    {
+                        "http": []
+                    },
+                    {
+                        "frontendSession": []
+                    }
+                ],
+                "summary": "Public capture configuration only. Catalog prices, proprietary rules and provider secrets are omitted",
+                "tags": [
+                    "LIVE Commercial"
+                ]
+            },
+            "servers": [
+                {
+                    "url": "/"
+                }
+            ]
+        },
+        "/api/v1/live/sessions/{session}/commercial/evidence-requests": {
+            "get": {
+                "operationId": "live.v1.commercial.evidence.index.get",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "session",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "connectorInstanceId",
+                        "required": true,
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "connectionEpoch",
+                        "required": true,
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "streamGeneration",
+                        "required": true,
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "cursor",
+                        "schema": {
+                            "maxLength": 512,
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "per_page",
+                        "schema": {
+                            "maximum": 100,
+                            "minimum": 1,
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "header",
+                        "name": "Accept",
+                        "schema": {
+                            "enum": [
+                                "application/json"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Optional assertion only; must match the authenticated business.",
+                        "in": "header",
+                        "name": "X-Team-ID",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "items": {
+                                                "$ref": "#/components/schemas/CommercialEvidenceResource"
+                                            },
+                                            "type": "array"
+                                        },
+                                        "hasMore": {
+                                            "type": "boolean"
+                                        },
+                                        "nextCursor": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "nextCursor",
+                                        "hasMore"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "description": "Missing, expired or revoked authentication."
+                    },
+                    "403": {
+                        "description": "LIVE permission or business assertion denied."
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Resource hidden outside the authorized business, session or device."
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Closed request, generation, revision or idempotency conflict."
+                    },
+                    "413": {
+                        "description": "Payload byte limit exceeded."
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Validation failed. Arbitrary image bytes, URLs and local paths are forbidden."
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "description": "Error overview.",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Too many requests"
+                    }
+                },
+                "security": [
+                    {
+                        "http": []
+                    },
+                    {
+                        "frontendSession": []
+                    }
+                ],
+                "summary": "Durable commands for this authorized user/device/epoch/generation. Polling works without WebSockets",
+                "tags": [
+                    "LIVE Commercial"
+                ]
+            },
+            "servers": [
+                {
+                    "url": "/"
+                }
+            ]
+        },
+        "/api/v1/live/sessions/{session}/commercial/evidence-requests/{evidenceRequest}/ack": {
+            "post": {
+                "operationId": "live.v1.commercial.evidence.ack.post",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "session",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "evidenceRequest",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "header",
+                        "name": "Accept",
+                        "schema": {
+                            "enum": [
+                                "application/json"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Optional assertion only; must match the authenticated business.",
+                        "in": "header",
+                        "name": "X-Team-ID",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AcknowledgeCommercialEvidenceRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/CommercialEvidenceResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "description": "Missing, expired or revoked authentication."
+                    },
+                    "403": {
+                        "description": "LIVE permission or business assertion denied."
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Resource hidden outside the authorized business, session or device."
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Closed request, generation, revision or idempotency conflict."
+                    },
+                    "413": {
+                        "description": "Payload byte limit exceeded."
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Validation failed. Arbitrary image bytes, URLs and local paths are forbidden."
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "description": "Error overview.",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Too many requests"
+                    }
+                },
+                "security": [
+                    {
+                        "http": []
+                    },
+                    {
+                        "frontendSession": []
+                    }
+                ],
+                "summary": "Taking a command is separate from reporting a capture. Repeated ACK is idempotent",
+                "tags": [
+                    "LIVE Commercial"
+                ]
+            },
+            "servers": [
+                {
+                    "url": "/"
+                }
+            ]
+        },
+        "/api/v1/live/sessions/{session}/commercial/evidence-requests/{evidenceRequest}/result": {
+            "post": {
+                "operationId": "live.v1.commercial.evidence.result.post",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "session",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "evidenceRequest",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "header",
+                        "name": "Accept",
+                        "schema": {
+                            "enum": [
+                                "application/json"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Optional assertion only; must match the authenticated business.",
+                        "in": "header",
+                        "name": "X-Team-ID",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreCommercialEvidenceResultRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/CommercialEvidenceResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "description": "Missing, expired or revoked authentication."
+                    },
+                    "403": {
+                        "description": "LIVE permission or business assertion denied."
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Resource hidden outside the authorized business, session or device."
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Closed request, generation, revision or idempotency conflict."
+                    },
+                    "413": {
+                        "description": "Payload byte limit exceeded."
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Validation failed. Arbitrary image bytes, URLs and local paths are forbidden."
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "description": "Error overview.",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Too many requests"
+                    }
+                },
+                "security": [
+                    {
+                        "http": []
+                    },
+                    {
+                        "frontendSession": []
+                    }
+                ],
+                "summary": "Metadata only. Identical retry returns the stored result; conflicting retry returns 409",
+                "tags": [
+                    "LIVE Commercial"
+                ]
+            },
+            "servers": [
+                {
+                    "url": "/"
+                }
+            ]
+        },
+        "/api/v1/live/sessions/{session}/commercial/summary": {
+            "get": {
+                "operationId": "live.v1.commercial.summary.get",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "session",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "header",
+                        "name": "Accept",
+                        "schema": {
+                            "enum": [
+                                "application/json"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Optional assertion only; must match the authenticated business.",
+                        "in": "header",
+                        "name": "X-Team-ID",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "analysisStates": {
+                                            "items": {
+                                                "properties": {
+                                                    "status": {
+                                                        "enum": [
+                                                            "queued",
+                                                            "processing",
+                                                            "completed",
+                                                            "failed"
+                                                        ],
+                                                        "type": "string"
+                                                    },
+                                                    "total": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "status",
+                                                    "total"
+                                                ],
+                                                "type": "object"
+                                            },
+                                            "type": "array"
+                                        },
+                                        "completedComments": {
+                                            "type": "integer"
+                                        },
+                                        "semantics": {
+                                            "enum": [
+                                                "comment_signals_not_sales"
+                                            ],
+                                            "type": "string"
+                                        },
+                                        "signals": {
+                                            "items": {
+                                                "properties": {
+                                                    "authors": {
+                                                        "type": "integer"
+                                                    },
+                                                    "comments": {
+                                                        "type": "integer"
+                                                    },
+                                                    "polarity": {
+                                                        "enum": [
+                                                            "positive",
+                                                            "negative",
+                                                            "neutral"
+                                                        ],
+                                                        "type": "string"
+                                                    },
+                                                    "signal_key": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "signal_key",
+                                                    "polarity",
+                                                    "comments",
+                                                    "authors"
+                                                ],
+                                                "type": "object"
+                                            },
+                                            "type": "array"
+                                        },
+                                        "totalComments": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "analysisStates",
+                                        "signals",
+                                        "completedComments",
+                                        "totalComments",
+                                        "semantics"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "description": "Missing, expired or revoked authentication."
+                    },
+                    "403": {
+                        "description": "LIVE permission or business assertion denied."
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Resource hidden outside the authorized business, session or device."
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Closed request, generation, revision or idempotency conflict."
+                    },
+                    "413": {
+                        "description": "Payload byte limit exceeded."
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Validation failed. Arbitrary image bytes, URLs and local paths are forbidden."
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "description": "Error overview.",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Too many requests"
+                    }
+                },
+                "security": [
+                    {
+                        "http": []
+                    },
+                    {
+                        "frontendSession": []
+                    }
+                ],
+                "summary": "Demand counts are comment signals, never verified sales, payments, reservations or stock",
+                "tags": [
+                    "LIVE Commercial"
                 ]
             },
             "servers": [
