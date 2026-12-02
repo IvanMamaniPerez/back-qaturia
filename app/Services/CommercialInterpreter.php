@@ -24,11 +24,11 @@ class CommercialInterpreter
         $search = $normalized['searchText'];
         $rules = [
             'PRICE_INQUIRY' => '/\b(precio|cuanto|cuesta|costo|vale)\b/u',
-            'AVAILABILITY_INQUIRY' => '/\b(hay|queda|tienes|tienen|disponible|stock)\b/u',
+            'AVAILABILITY_INQUIRY' => '/\b(hay|queda|tienes|tienen|tendra|tendran|tendras|disponible|stock)\b/u',
             'VARIANT_INQUIRY' => '/\b(talla|tallas|color|colores|medida)\b/u',
-            'PRODUCT_DETAILS' => '/\b(material|tela|marca|calidad|caracteristicas)\b/u',
+            'PRODUCT_DETAILS' => '/\b(material|tela|marca|calidad|caracteristicas|por unidad|por docena|por media docena|que mas vende|que mas venden|cada estilo|escoger tallas|viene surtidas)\b/u',
             'SHIPPING_INQUIRY' => '/\b(envian|envio|envios|envias|delivery|entrega|mandan)\b/u',
-            'PAYMENT_METHOD_INQUIRY' => '/\b(aceptan|aceptas|como pago|medios de pago|metodos de pago)\b/u',
+            'PAYMENT_METHOD_INQUIRY' => '/\b(aceptan|aceptas|como pago|medios de pago|metodos de pago|contra entrega|contraentrega)\b/u',
             'PROMOTION_INQUIRY' => '/\b(oferta|promocion|descuento|rebaja)\b/u',
             'PURCHASE_INTEREST' => '/\b(me interesa|me gusta|compraria)\b/u',
             'PURCHASE_REQUEST' => '/\b(quiero|dame|compro|llevare|me llevo|lo llevo|la llevo)\b/u',
@@ -37,7 +37,7 @@ class CommercialInterpreter
             'ORDER_STATUS_INQUIRY' => '/\b(mi pedido|mi orden|mi compra|seguimiento)\b/u',
             'COMPLAINT' => '/\b(reclamo|estafa|roto|defectuoso|no llego|queja)\b/u',
             'HUMAN_ASSISTANCE' => '/\b(asesor|humano|ayudame|ayuda|atiendeme)\b/u',
-            'SHOW_PRODUCT' => '/\b(muestra|muestrame|ensen[ae]|ensen[ae]me)\b/u',
+            'SHOW_PRODUCT' => '/\b(muestra|muestrame|muestre|muestreme|muestren|ensen[ae]|ensen[ae]me|enseñ[ae]|enseñ[ae]me|enseñen)\b/u',
             'SHOW_AGAIN' => '/\b(otra vez|de nuevo|muestra la anterior)\b/u',
             'PRODUCT_COMPARISON' => '/\b(diferencia|comparar|mejor que|versus)\b/u',
             'PRODUCT_PREFERENCE' => '/\b(prefiero|me gusta)\b/u',
@@ -53,6 +53,7 @@ class CommercialInterpreter
             }
         }
         $entities = [];
+        $shoeSizes = $this->shoeSizes($normalized['tokens']);
         $moneyPattern = '/(?:S\s*\/\s*\.?|PEN\s*|USD\s*|US\$\s*|\$\s*)\s*(\d+(?:[.,]\d{1,2})?)/iu';
         preg_match_all($moneyPattern, $text, $money, PREG_OFFSET_CAPTURE);
         $moneySpans = array_map(fn (array $match): array => [mb_strlen(substr($text, 0, $match[1])), mb_strlen(substr($text, 0, $match[1])) + mb_strlen($match[0])], $money[0]);
@@ -60,7 +61,7 @@ class CommercialInterpreter
         $hadNegation = false;
         $positivePurchase = false;
         $numbers = ['un' => 1, 'una' => 1, 'uno' => 1, 'dos' => 2, 'tres' => 3, 'cuatro' => 4, 'cinco' => 5, 'seis' => 6, 'siete' => 7, 'ocho' => 8, 'nueve' => 9, 'diez' => 10];
-        $colors = ['negro' => 'negro', 'negra' => 'negro', 'negros' => 'negro', 'negras' => 'negro', 'azul' => 'azul', 'azules' => 'azul', 'rojo' => 'rojo', 'roja' => 'rojo', 'rojas' => 'rojo', 'blanco' => 'blanco', 'blanca' => 'blanco', 'verde' => 'verde', 'rosado' => 'rosado', 'rosa' => 'rosado', 'beige' => 'beige', 'amarillo' => 'amarillo'];
+        $colors = ['negro' => 'negro', 'negra' => 'negro', 'negros' => 'negro', 'negras' => 'negro', 'azul' => 'azul', 'azules' => 'azul', 'rojo' => 'rojo', 'roja' => 'rojo', 'rojas' => 'rojo', 'rojos' => 'rojo', 'blanco' => 'blanco', 'blanca' => 'blanco', 'blancos' => 'blanco', 'blancas' => 'blanco', 'verde' => 'verde', 'rosado' => 'rosado', 'rosa' => 'rosado', 'beige' => 'beige', 'amarillo' => 'amarillo'];
         foreach ($normalized['tokens'] as $index => $token) {
             $value = $token['value'];
             $previous = $normalized['tokens'][$index - 1]['value'] ?? '';
@@ -78,23 +79,34 @@ class CommercialInterpreter
                 $entities[] = $this->entity('NEGATION', $token, $value, 'negative');
             }
             $polarity = $negative ? 'negative' : 'positive';
+            $shoeSize = $shoeSizes[$index] ?? null;
+            if ($shoeSize !== null && ! $insideMoney) {
+                $entities[] = $this->entity('SIZE', ['source' => mb_substr($text, $shoeSize['span'][0], $shoeSize['span'][1] - $shoeSize['span'][0]), 'span' => $shoeSize['span']], $shoeSize['value'], $polarity);
+            }
             if (isset($colors[$value])) {
                 $entities[] = $this->entity('COLOR', $token, $colors[$value], $polarity);
             }
-            if (! $insideMoney && (preg_match('/^(XXS|XS|S|M|L|XL|XXL|XXXL)$/', $token['source']) || ($previous === 'talla' && preg_match('/^(xxs|xs|s|m|l|xl|xxl|xxxl|\d{1,2})$/', $value)))) {
+            if ($shoeSize === null && ! $insideMoney && (preg_match('/^(XXS|XS|S|M|L|XL|XXL|XXXL)$/', $token['source']) || ($previous === 'talla' && preg_match('/^(xxs|xs|s|m|l|xl|xxl|xxxl|\d{1,2})$/', $value)))) {
                 $entities[] = $this->entity('SIZE', $token, mb_strtoupper($value), $polarity);
             }
             if (isset($numbers[$value]) || preg_match('/^x?\d{1,4}$/', $value)) {
                 $quantity = $numbers[$value] ?? (int) ltrim($value, 'x');
-                if (! $insideMoney && $previous !== 'talla' && $quantity > 0 && ! in_array($previous, ['s', '$', '/'], true)) {
+                $unitPrice = ($normalized['tokens'][$index + 1]['value'] ?? '') === 'cada' && in_array($normalized['tokens'][$index + 2]['value'] ?? '', ['par', 'unidad'], true);
+                if (! $unitPrice && $shoeSize === null && ! $insideMoney && ! in_array($previous, ['talla', 'tallas'], true) && $quantity > 0 && ! in_array($previous, ['s', '$', '/'], true)) {
                     $entities[] = $this->entity('QUANTITY', $token, $quantity, $polarity);
                 }
             }
             if (preg_match('/^(?=.*\p{L})(?=.*\d)[\p{L}\p{N}]+(?:[-_][\p{L}\p{N}]+)*$/u', $value) && ! preg_match('/^x\d+$/', $value)) {
                 $entities[] = $this->entity('PRODUCT_CODE', $token, $token['source'], $polarity);
             }
-            if (in_array($value, ['casaca', 'polo', 'polos', 'pantalon', 'vestido', 'zapatillas', 'zapato', 'repuesto', 'filtro'], true)) {
+            if (in_array($value, ['casaca', 'polo', 'polos', 'pantalon', 'vestido', 'zapatillas', 'zapato', 'botin', 'tacon', 'pantufla', 'deportivo', 'repuesto', 'filtro'], true)) {
                 $entities[] = $this->entity('PRODUCT_CATEGORY', $token, $value, $polarity);
+            }
+            if ($value === 'docena' || $value === 'unidad') {
+                $half = $value === 'docena' && $previous === 'media';
+                $first = $half ? $normalized['tokens'][$index - 1] : $token;
+                $span = [$first['span'][0], $token['span'][1]];
+                $entities[] = $this->entity('QUANTITY', ['source' => mb_substr($text, $span[0], $span[1] - $span[0]), 'span' => $span], $value === 'unidad' ? 1 : ($half ? 6 : 12), $polarity);
             }
             if (in_array($value, ['esa', 'ese', 'eso', 'anterior', 'aquella', 'este', 'esta'], true)) {
                 $entities[] = $this->entity('ANAPHORIC_REFERENCE', $token, $value, $polarity);
@@ -108,6 +120,12 @@ class CommercialInterpreter
             if ($previous === 'a' && preg_match('/\b(envian|envias|envio|mandan|delivery)\b/u', $search) && preg_match('/^\p{L}{3,}$/u', $value)) {
                 $entities[] = $this->entity('DESTINATION', $token, $token['source'], $polarity);
             }
+        }
+        if ($shoeSizes !== [] && ! in_array('VARIANT_INQUIRY', array_column($intents, 'code'), true)) {
+            $intents[] = ['code' => 'VARIANT_INQUIRY', 'score' => null, 'origin' => 'rules', 'evidenceSpans' => array_column($shoeSizes, 'span')];
+        }
+        foreach ($this->ruleSpans('/\b(contra entrega|contraentrega)\b/u', $normalized['tokens']) as $span) {
+            $entities[] = $this->entity('PAYMENT_METHOD', ['source' => mb_substr($text, $span[0], $span[1] - $span[0]), 'span' => $span], 'contra_entrega', 'positive');
         }
         foreach ($money[0] as $index => [$source, $offset]) {
             $start = mb_strlen(substr($text, 0, $offset));
@@ -134,7 +152,7 @@ class CommercialInterpreter
             return $unique;
         }, []));
         $codes = array_column($intents, 'code');
-        $productRelevant = array_intersect($codes, ['PRICE_INQUIRY', 'AVAILABILITY_INQUIRY', 'VARIANT_INQUIRY', 'PRODUCT_DETAILS', 'PURCHASE_REQUEST', 'PURCHASE_INTEREST', 'RESERVATION_REQUEST', 'SHOW_PRODUCT', 'SHOW_AGAIN', 'PRODUCT_COMPARISON', 'PRODUCT_PREFERENCE', 'PRODUCT_REJECTION']) !== [] || in_array('PRODUCT_CODE', array_column($entities, 'type'), true);
+        $productRelevant = array_intersect($codes, ['PRICE_INQUIRY', 'AVAILABILITY_INQUIRY', 'VARIANT_INQUIRY', 'PRODUCT_DETAILS', 'PURCHASE_REQUEST', 'PURCHASE_INTEREST', 'RESERVATION_REQUEST', 'SHOW_PRODUCT', 'SHOW_AGAIN', 'PRODUCT_COMPARISON', 'PRODUCT_PREFERENCE', 'PRODUCT_REJECTION']) !== [] || array_intersect(['PRODUCT_CODE', 'PRODUCT_CATEGORY', 'COLOR', 'SIZE'], array_column($entities, 'type')) !== [];
 
         return [
             'schemaVersion' => 1, 'taxonomyVersion' => config('commercial.taxonomy_version'),
@@ -147,6 +165,30 @@ class CommercialInterpreter
             'action' => in_array('HUMAN_ASSISTANCE', $codes, true) || in_array('COMPLAINT', $codes, true) ? 'REQUIRE_APPROVAL' : ($productRelevant ? 'RECOMMEND' : 'OBSERVE'),
             'llm' => ['called' => false, 'reasonCode' => 'LLM_DISABLED'],
         ];
+    }
+
+    /** Numeric shoe variants are not order quantities. Bare numbers stay ambiguous.
+     * @param  list<array{source: string, value: string, span: array{int, int}}>  $tokens
+     * @return array<int, array{value: string, span: array{int, int}}>
+     */
+    private function shoeSizes(array $tokens): array
+    {
+        $values = array_column($tokens, 'value');
+        $shoeContext = array_intersect($values, ['zapatillas', 'zapato', 'botin', 'tacon', 'pantufla', 'talla', 'tallas']) !== [];
+        $sizes = [];
+        foreach ($tokens as $index => $token) {
+            if (! preg_match('/^\d{1,2}$/', $token['value']) || (int) $token['value'] < 1 || (int) $token['value'] > 55) {
+                continue;
+            }
+            $previous = $values[$index - 1] ?? '';
+            $half = ($values[$index + 1] ?? '') === 'y' && ($values[$index + 2] ?? '') === 'medio' && (int) $token['value'] >= 15;
+            $range = $shoeContext && (in_array($values[$index + 1] ?? '', ['al', 'a', '-'], true) && preg_match('/^\d{1,2}$/', $values[$index + 2] ?? '') || in_array($previous, ['al', 'a', '-'], true) && preg_match('/^\d{1,2}$/', $values[$index - 2] ?? ''));
+            if ($half || $range || in_array($previous, ['talla', 'tallas', 'zapatillas', 'zapato', 'botin', 'tacon', 'pantufla'], true)) {
+                $sizes[$index] = ['value' => $token['value'].($half ? '.5' : ''), 'span' => [$token['span'][0], $half ? $tokens[$index + 2]['span'][1] : $token['span'][1]]];
+            }
+        }
+
+        return $sizes;
     }
 
     /** @param array{source: string, span: array{int, int}} $token

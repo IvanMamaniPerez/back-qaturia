@@ -2,9 +2,9 @@
 
 return [
     'analysis_enabled' => (bool) env('COMMERCIAL_ANALYSIS_ENABLED', false),
-    'analyzer_version' => 'rules-v1',
+    'analyzer_version' => 'rules-v2.1',
     'taxonomy_version' => 'commercial-v1',
-    'lexicon_version' => env('COMMERCIAL_LEXICON_VERSION', 'es-PE-v1'),
+    'lexicon_version' => env('COMMERCIAL_LEXICON_VERSION', 'es-PE-v2'),
     'llm_mode' => env('COMMERCIAL_LLM_MODE', 'off'),
     'evidence_enabled' => (bool) env('COMMERCIAL_EVIDENCE_ENABLED', false),
     'policy_version' => 'evidence-v2',
@@ -25,6 +25,10 @@ return [
     'cache_ttl_seconds' => 300,
     'lexicon' => [
         'q' => 'que', 'xq' => 'porque', 'tmb' => 'tambien', 'dispo' => 'disponible',
+        'presio' => 'precio', 'perscio' => 'precio', 'precios' => 'precio', 'prec' => 'precio',
+        'tenis' => 'zapatillas', 'tennis' => 'zapatillas', 'zapatos' => 'zapato',
+        'botines' => 'botin', 'tacones' => 'tacon', 'pantunfla' => 'pantufla', 'pantuflas' => 'pantufla',
+        'onidad' => 'unidad', 'deportivos' => 'deportivo',
         'casakita' => 'casaca', 'casakitas' => 'casaca', 'casacas' => 'casaca', 'kasaka' => 'casaca',
     ],
     'business_overrides' => [],
