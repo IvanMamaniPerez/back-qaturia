@@ -8,13 +8,14 @@ use App\Http\Resources\LiveConnectorResource;
 use App\Models\LiveConnector;
 use App\Models\LiveSession;
 use App\Services\LiveAccessService;
+use App\Services\LiveSessionIdentityService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class LiveConnectorController extends Controller
 {
-    public function __construct(private LiveAccessService $access) {}
+    public function __construct(private LiveAccessService $access, private LiveSessionIdentityService $identities) {}
 
     /** Explicitly authorize this user and instance for this session. A missing deviceId registers a server-owned device; trust flags confer no permission. */
     public function store(StoreLiveConnectorRequest $request, string $session): LiveConnectorResource
@@ -23,6 +24,7 @@ class LiveConnectorController extends Controller
         $data = $request->validated();
         $connector = DB::transaction(function () use ($request, $session, $data): LiveConnector {
             LiveSession::whereKey($session->id)->lockForUpdate()->firstOrFail();
+            $this->identities->assertActive($session);
             $existing = $session->connectors()->where('connector_instance_id', $data['connectorInstanceId'])->first();
             if ($existing) {
                 abort_unless($existing->user_id === $request->user()->id && $existing->connector_kind === $data['connectorKind']
@@ -53,6 +55,7 @@ class LiveConnectorController extends Controller
         $session = $this->access->session($request->user(), $session);
         $grant = DB::transaction(function () use ($request, $session, $connector): LiveConnector {
             LiveSession::whereKey($session->id)->lockForUpdate()->firstOrFail();
+            $this->identities->assertActive($session);
             $grant = $session->connectors()->findOrFail($connector);
             abort_unless($grant->user_id === $request->user()->id || (string) $request->user()->business->owner_user_id === (string) $request->user()->id, 403);
             $grant->update(['revoked_at' => $grant->revoked_at ?? now()]);

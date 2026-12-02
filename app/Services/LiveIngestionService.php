@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class LiveIngestionService
 {
-    public function __construct(private LiveEventSchema $schema, private LiveProjectionService $projections, private CommercialAnalysisService $commercial) {}
+    public function __construct(private LiveEventSchema $schema, private LiveProjectionService $projections, private CommercialAnalysisService $commercial, private LiveSessionIdentityService $identities) {}
 
     /**
      * @param  list<mixed>  $events
@@ -23,6 +23,7 @@ class LiveIngestionService
     {
         return DB::transaction(function () use ($user, $session, $events): array {
             $session = LiveSession::where('business_id', $user->team_id)->whereKey($session->id)->lockForUpdate()->firstOrFail();
+            $this->identities->assertActive($session);
             $results = [];
             foreach ($events as $input) {
                 $results[] = $this->receive($user, $session, $input);

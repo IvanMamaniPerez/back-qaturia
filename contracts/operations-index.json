@@ -1,5 +1,5 @@
 {
-    "contract_sha256": "ce285afb248aa0a5a57d856e5718fe57ee7179d4e3b2ca3228062b99877701cb",
+    "contract_sha256": "fc1779f1bf8d12be9583eda051309c1ccdbc98c724f89002a5dfe05f364069bd",
     "operations": [
         {
             "description": "",
@@ -1138,7 +1138,7 @@
             "method": "PATCH",
             "operationId": "live.v1.commercial.analyses.feedback.patch",
             "path": "/api/v1/live/sessions/{session}/commercial/analyses/{analysis}/feedback",
-            "revision": "42f36e710a5730a4881b9116c93251ccc545bee1611931e64c8137fcae1d2cf2",
+            "revision": "58cd77b292ea074b45ef844c8d247fed6c00ebeae7d52dbb5f5060aa7409d054",
             "status": "inferred",
             "summary": "Append a human revision and reproject demand without issuing captures or transactions",
             "tags": [
@@ -1166,7 +1166,7 @@
             "method": "PUT",
             "operationId": "live.v1.commercial.capabilities.update.put",
             "path": "/api/v1/live/sessions/{session}/commercial/capabilities",
-            "revision": "6929169d9e15b436cf05f15cea910dad0be60c545f2bc2f91f64dd5edd3b85ed",
+            "revision": "6eb7d66619283b5800f0c2cd76a51754cde599570f25ba1bb40d8ca5726ef022",
             "status": "inferred",
             "summary": "Announce short-lived local capture capability and consent, independent of recording and vision",
             "tags": [
@@ -1194,7 +1194,7 @@
             "method": "POST",
             "operationId": "live.v1.commercial.evidence.ack.post",
             "path": "/api/v1/live/sessions/{session}/commercial/evidence-requests/{evidenceRequest}/ack",
-            "revision": "b9a50588f656065612895639ac95fa7dc89710e4ab2f88ee496849c399c8f62e",
+            "revision": "f52f32b69f9e5f5e13fe206b6259d9dad80165cc42fe098f404c6778c8338796",
             "status": "inferred",
             "summary": "Taking a command is separate from reporting a capture. Repeated ACK is idempotent",
             "tags": [
@@ -1222,7 +1222,7 @@
             "method": "POST",
             "operationId": "live.v1.commercial.evidence.result.post",
             "path": "/api/v1/live/sessions/{session}/commercial/evidence-requests/{evidenceRequest}/result",
-            "revision": "143bc41126633b1cc4f19c51b2ef2b390c42a7ba45ab0c476013d8aa9c2229a9",
+            "revision": "28cbee33d45cc2d30208508ba6c22bd5d6b64192c91c087a6cf7117ebf68d3af",
             "status": "inferred",
             "summary": "Finish after all planned images are uploaded or reused. Identical retry returns the stored result; conflicting retry returns 409",
             "tags": [
@@ -1236,7 +1236,7 @@
             "method": "POST",
             "operationId": "live.v1.commercial.images.prepare.post",
             "path": "/api/v1/live/sessions/{session}/commercial/evidence-requests/{evidenceRequest}/images/prepare",
-            "revision": "011faa24d397e2735dafd0ea0401828e837d03e8b70b37490cd8050e6cbfdaae",
+            "revision": "53868e5fb94c3dd370f715a779e95ba3bfe5de0ef287cf43a6c0f6e43595a764",
             "status": "inferred",
             "summary": "Reuse a matching image within this stream's overlapping interval, or issue an upload token",
             "tags": [
@@ -1264,7 +1264,7 @@
             "method": "POST",
             "operationId": "live.v1.commercial.images.store.post",
             "path": "/api/v1/live/sessions/{session}/commercial/evidence-requests/{evidenceRequest}/images",
-            "revision": "6054e2e717aab5d2c2adf49f2da6450cc22bb0ae0769c0fb24fbd14ebc3698a1",
+            "revision": "1724dabfdebbc4cebbc9b31c622f4524d420c6cc432d785381454f28f28dcda6",
             "status": "inferred",
             "summary": "Upload one JPEG, PNG or WebP image. The server verifies its SHA-256 and visual fingerprint",
             "tags": [
@@ -1292,7 +1292,7 @@
             "method": "DELETE",
             "operationId": "live.v1.connectors.destroy.delete",
             "path": "/api/v1/live/sessions/{session}/connectors/{connector}",
-            "revision": "e08faa42c31915f5e7a4608ed90b7fdc51943a2b4b94f570624935c58686b7c3",
+            "revision": "1b6854a0d3a9070c092abf5372f2e8dff236f31d55a05e37f9350a525bcce020",
             "status": "inferred",
             "summary": "",
             "tags": [
@@ -1306,7 +1306,7 @@
             "method": "POST",
             "operationId": "live.v1.connectors.store.post",
             "path": "/api/v1/live/sessions/{session}/connectors",
-            "revision": "7e716fdb6d6cafb2aae8f1b98b5c3a49fbc9e6f7ff3511ec570aef48109f4ccb",
+            "revision": "cd0bcf187570a502a7b7d915d14ea2cd355315a8b0e53431a60cc71ca2307bc4",
             "status": "inferred",
             "summary": "Explicitly authorize this user and instance for this session. A missing deviceId registers a server-owned device; trust flags confer no permission",
             "tags": [
@@ -1348,7 +1348,7 @@
             "method": "POST",
             "operationId": "live.v1.events.ingest.post",
             "path": "/api/v1/live/ingest/batches",
-            "revision": "aed702946c907a21048ab9afb0f35010725f0976e6b92631cdcb19c9ca5f0b12",
+            "revision": "162decc1eb291fbb94ef66a9aa5c3341dbf36ec6ee00d50f6dcde00cf08a86da",
             "status": "inferred",
             "summary": "Persist a bounded batch atomically; 200 includes per-event rejections. accepted means committed ingestion, not commercial processing",
             "tags": [
@@ -1357,12 +1357,26 @@
             "url_path": "//api/v1/live/ingest/batches"
         },
         {
+            "description": " Available only in local/testing. Identifies the session by clientSessionId within the authenticated business. Requires live.ingest and session creator or business owner authorization for every linked descendant. Absence and confirmed retries succeed. No soft-deleted content is retained; only UUID retirement markers prevent resurrection. Legacy untracked cache may require a bounded expiry wait.",
+            "limitations": [],
+            "method": "DELETE",
+            "operationId": "live.v1.sessions.destroy.delete",
+            "path": "/api/v1/live/sessions/by-client/{clientSessionId}",
+            "revision": "1f99198ed7db7e9124d5add23c88be04888f74e65299870c61a90940e7ad0f8f",
+            "status": "inferred",
+            "summary": "Development only. Permanently delete this client identity and explicitly linked descendants",
+            "tags": [
+                "LIVE"
+            ],
+            "url_path": "//api/v1/live/sessions/by-client/{clientSessionId}"
+        },
+        {
             "description": "",
             "limitations": [],
             "method": "GET",
             "operationId": "live.v1.sessions.index.get",
             "path": "/api/v1/live/sessions",
-            "revision": "955cd4c2d3306544509eb716eb2969adc65e1b7bf49ac4d30faaa697f7f1eaf2",
+            "revision": "57e682f85406c022e0c61770e46722e5e762123de8ac2d0a208f8d7c595361ba",
             "status": "inferred",
             "summary": "",
             "tags": [
@@ -1376,7 +1390,7 @@
             "method": "GET",
             "operationId": "live.v1.sessions.show.get",
             "path": "/api/v1/live/sessions/{session}",
-            "revision": "852903e86a059366a882786422ec354f6bc42c70ccb6889acb164f2c5d7a8011",
+            "revision": "e9c2564cfd7d96f09cb94a4e3f2b8af3bb36b505b0a63d455b70ecdcf0f33072",
             "status": "inferred",
             "summary": "",
             "tags": [
@@ -1390,9 +1404,9 @@
             "method": "POST",
             "operationId": "live.v1.sessions.store.post",
             "path": "/api/v1/live/sessions",
-            "revision": "ade49bb8e5f946b16539242177489873ef28c9a4d3196234dd86e8bf8d65deab",
+            "revision": "453987845d62accb436d590a1e1f542b27cbaa3f8aa82069307d876c86d25c8f",
             "status": "inferred",
-            "summary": "Create a room authorization. Retrying clientSessionId returns the existing session; a different room returns 409",
+            "summary": "Create a room authorization; replay source identity is optional and immutable. Retired identities return 410",
             "tags": [
                 "LIVE"
             ],

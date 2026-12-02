@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 
 // Count changes are justified by this exact allowlist, preserving all 77 CRM operations.
-test('official artifacts publish eight LIVE operations independently and retain the complete CRM surface', function () {
+test('official artifacts publish nine LIVE operations independently and retain the complete CRM surface', function () {
     $repository = new ContractRepository;
     $snapshot = $repository->snapshot(base_path('contracts'));
     $operations = $repository->operations($snapshot['spec']);
@@ -13,7 +13,7 @@ test('official artifacts publish eight LIVE operations independently and retain 
     sort($live);
     expect($live)->toBe([
         'live.v1.connectors.destroy.delete', 'live.v1.connectors.store.post', 'live.v1.coverage.index.get',
-        'live.v1.events.index.get', 'live.v1.events.ingest.post', 'live.v1.sessions.index.get',
+        'live.v1.events.index.get', 'live.v1.events.ingest.post', 'live.v1.sessions.destroy.delete', 'live.v1.sessions.index.get',
         'live.v1.sessions.show.get', 'live.v1.sessions.store.post',
     ]);
     expect(array_filter(array_keys($operations), fn ($id) => str_starts_with($id, 'crm.v2.')))->toHaveCount(77);

@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
 
 class CommercialEvidenceImageService
 {
-    public function __construct(private CommercialEvidenceService $evidence, private CommercialImageFingerprint $fingerprints) {}
+    public function __construct(private CommercialEvidenceService $evidence, private CommercialImageFingerprint $fingerprints, private LiveSessionIdentityService $identities) {}
 
     /** @param array<string, mixed> $data
      * @return array<string, mixed> */
@@ -81,6 +81,7 @@ class CommercialEvidenceImageService
     private function authorizedRequest(User $user, LiveSession $session, string $requestId, array $data): CommercialEvidenceRequest
     {
         LiveSession::whereKey($session->id)->lockForUpdate()->firstOrFail();
+        $this->identities->assertActive($session);
         $connector = $this->evidence->connector($user, $session, $data['connectorInstanceId']);
         $request = CommercialEvidenceRequest::where('business_id', $user->team_id)->where('live_session_id', $session->id)
             ->where('live_connector_id', $connector->id)->lockForUpdate()->findOrFail($requestId);

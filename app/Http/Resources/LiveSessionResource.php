@@ -13,7 +13,7 @@ class LiveSessionResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id' => $this->id, 'clientSessionId' => $this->client_session_id, 'platform' => $this->platform,
+            'id' => $this->id, 'clientSessionId' => $this->client_session_id, 'sourceClientSessionId' => $this->source_client_session_id, 'platform' => $this->platform,
             'sourceRoomId' => $this->source_room_id, 'creator' => $this->creator, 'status' => $this->status, 'title' => $this->title,
             'firstObservedAt' => $this->first_observed_at?->toISOString(), 'lastObservedAt' => $this->last_observed_at?->toISOString(),
             'createdAt' => $this->created_at?->toISOString(),

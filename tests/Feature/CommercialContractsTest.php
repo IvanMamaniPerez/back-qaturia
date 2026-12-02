@@ -7,7 +7,7 @@ use Symfony\Component\Process\Process;
 
 require_once __DIR__.'/../Support/commercial.php';
 
-test('commercial publication preserves all legacy operation revisions and the diagnostics baseline', function () {
+test('commercial publication preserves accepted operation revisions and the diagnostics baseline', function () {
     $legacy = json_decode(file_get_contents(base_path('tests/Fixtures/commercial-legacy-revisions.json')), true, 512, JSON_THROW_ON_ERROR);
     $index = json_decode(file_get_contents(base_path('contracts/operations-index.json')), true, 512, JSON_THROW_ON_ERROR);
     $actual = array_column($index['operations'], 'revision', 'operationId');

@@ -28,6 +28,7 @@ return [
         'live.v1.coverage.index',
         'live.v1.sessions.index',
         'live.v1.sessions.store',
+        'live.v1.sessions.destroy',
         'live.v1.sessions.show',
         'live.v1.connectors.store',
         'live.v1.connectors.destroy',

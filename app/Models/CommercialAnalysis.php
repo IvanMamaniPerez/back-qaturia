@@ -14,6 +14,11 @@ class CommercialAnalysis extends Model
 
     protected $guarded = ['id'];
 
+    /** Empty means no cache entry; null identifies legacy rows with an untracked key. */
+    protected $attributes = ['cache_key' => ''];
+
+    protected $hidden = ['cache_key'];
+
     protected $dateFormat = 'Y-m-d H:i:s.u';
 
     /** @return array<string, string> */

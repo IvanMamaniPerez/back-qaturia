@@ -21,6 +21,7 @@ class CommercialAnalysisService
         private CommercialCacheKeyBuilder $cacheKeys,
         private CommercialEscalationPolicy $escalation,
         private CommercialEvidencePolicy $evidencePolicy,
+        private LiveSessionIdentityService $identities,
     ) {}
 
     public function enqueue(LiveEvent $event): ?CommercialAnalysis
@@ -28,21 +29,28 @@ class CommercialAnalysisService
         if (! config('commercial.analysis_enabled') || $event->event_type !== 'live.comment.received.v1') {
             return null;
         }
-        $analysis = CommercialAnalysis::firstOrCreate([
-            'business_id' => $event->business_id, 'live_event_id' => $event->id,
-            'analyzer_version' => config('commercial.analyzer_version'), 'revision' => 1,
-        ], ['live_session_id' => $event->live_session_id, 'status' => 'queued']);
-        if ($analysis->status !== 'completed') {
-            DB::afterCommit(function () use ($analysis): void {
-                try {
-                    InterpretLiveComment::dispatch($analysis->business_id, $analysis->id);
-                } catch (Throwable $exception) {
-                    report($exception);
-                }
-            });
-        }
 
-        return $analysis;
+        return DB::transaction(function () use ($event): ?CommercialAnalysis {
+            $session = LiveSession::where('business_id', $event->business_id)->whereKey($event->live_session_id)->lockForUpdate()->first();
+            if (! $session || $this->identities->retired($session) || ! LiveEvent::whereKey($event->id)->exists()) {
+                return null;
+            }
+            $analysis = CommercialAnalysis::firstOrCreate([
+                'business_id' => $event->business_id, 'live_event_id' => $event->id,
+                'analyzer_version' => config('commercial.analyzer_version'), 'revision' => 1,
+            ], ['live_session_id' => $event->live_session_id, 'status' => 'queued']);
+            if ($analysis->status !== 'completed') {
+                DB::afterCommit(function () use ($analysis): void {
+                    try {
+                        InterpretLiveComment::dispatch($analysis->business_id, $analysis->id);
+                    } catch (Throwable $exception) {
+                        report($exception);
+                    }
+                });
+            }
+
+            return $analysis;
+        }, 3);
     }
 
     /** @return array<string, mixed> */
@@ -63,9 +71,18 @@ class CommercialAnalysisService
         $start = hrtime(true);
         try {
             DB::transaction(function () use ($businessId, $analysisId, $start): void {
-                $candidate = CommercialAnalysis::where('business_id', $businessId)->findOrFail($analysisId);
-                LiveSession::where('business_id', $businessId)->whereKey($candidate->live_session_id)->lockForUpdate()->firstOrFail();
-                $analysis = CommercialAnalysis::where('business_id', $businessId)->whereKey($analysisId)->lockForUpdate()->firstOrFail();
+                $candidate = CommercialAnalysis::where('business_id', $businessId)->whereKey($analysisId)->first();
+                if (! $candidate) {
+                    return;
+                }
+                $session = LiveSession::where('business_id', $businessId)->whereKey($candidate->live_session_id)->lockForUpdate()->first();
+                if (! $session || $this->identities->retired($session)) {
+                    return;
+                }
+                $analysis = CommercialAnalysis::where('business_id', $businessId)->whereKey($analysisId)->lockForUpdate()->first();
+                if (! $analysis) {
+                    return;
+                }
                 if ($analysis->status === 'completed') {
                     return;
                 }
@@ -77,7 +94,8 @@ class CommercialAnalysisService
                 $context = $this->context->forEvent($event);
                 $text = $event->payload['text'];
                 $revision = $this->catalog->revision($businessId);
-                $cacheKey = $this->cacheKeys->build($businessId, $text, $context, $revision);
+                $cacheKey = $this->cacheKeys->build($businessId, $text, $context, $revision, $session->id);
+                $analysis->update(['cache_key' => $cacheKey]);
                 $compute = fn (): array => $this->interpret($text, $businessId, $context);
                 $hit = false;
                 try {
@@ -88,7 +106,19 @@ class CommercialAnalysisService
                     }
                     if (! $hit) {
                         $interpretation = $compute();
-                        Cache::put($cacheKey, $interpretation, config('commercial.cache_ttl_seconds'));
+                        $cached = $interpretation;
+                        DB::afterCommit(function () use ($session, $cacheKey, $cached): void {
+                            try {
+                                DB::transaction(function () use ($session, $cacheKey, $cached): void {
+                                    $active = LiveSession::whereKey($session->id)->lockForUpdate()->first();
+                                    if ($active && ! $this->identities->retired($active)) {
+                                        Cache::put($cacheKey, $cached, config('commercial.cache_ttl_seconds'));
+                                    }
+                                });
+                            } catch (Throwable $exception) {
+                                report($exception);
+                            }
+                        });
                     }
                 } catch (Throwable $exception) {
                     report($exception);
@@ -112,7 +142,8 @@ class CommercialAnalysisService
     public function reprocess(LiveEvent $event): CommercialAnalysis
     {
         return DB::transaction(function () use ($event): CommercialAnalysis {
-            LiveSession::where('business_id', $event->business_id)->whereKey($event->live_session_id)->lockForUpdate()->firstOrFail();
+            $session = LiveSession::where('business_id', $event->business_id)->whereKey($event->live_session_id)->lockForUpdate()->firstOrFail();
+            $this->identities->assertActive($session);
             $analysis = CommercialAnalysis::createRevision($event, config('commercial.analyzer_version'));
             DB::afterCommit(fn () => InterpretLiveComment::dispatch($analysis->business_id, $analysis->id));
 

@@ -5,7 +5,7 @@
          colors="true"
 >
     <testsuites>
-        <testsuite name="LivePostgres"><file>tests/Postgres/LiveIngestionConcurrencyTest.php</file><file>tests/Postgres/CommercialConcurrencyTest.php</file></testsuite>
+        <testsuite name="LivePostgres"><file>tests/Postgres/LiveIngestionConcurrencyTest.php</file><file>tests/Postgres/CommercialConcurrencyTest.php</file><file>tests/Postgres/LiveSessionDeletionConcurrencyTest.php</file></testsuite>
     </testsuites>
     <source>
         <include>

@@ -31,6 +31,7 @@ Route::prefix('v1/live')->name('live.v1.')->middleware(['auth:sanctum', EnsureAp
     });
     Route::post('ingest/batches', [LiveBatchController::class, 'store'])->name('events.ingest');
     Route::get('sessions', [LiveSessionController::class, 'index'])->name('sessions.index');
+    Route::delete('sessions/by-client/{clientSessionId}', [LiveSessionController::class, 'destroy'])->whereUuid('clientSessionId')->name('sessions.destroy');
     Route::post('sessions', [LiveSessionController::class, 'store'])->name('sessions.store');
     Route::get('sessions/{session}', [LiveSessionController::class, 'show'])->whereUuid('session')->name('sessions.show');
     Route::post('sessions/{session}/connectors', [LiveConnectorController::class, 'store'])->whereUuid('session')->name('connectors.store');

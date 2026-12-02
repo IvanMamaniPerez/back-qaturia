@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
+ * @property string|null $source_client_session_id
  * @property array<string, mixed>|null $projection
  * @property CarbonImmutable|null $first_observed_at
  * @property CarbonImmutable|null $last_observed_at

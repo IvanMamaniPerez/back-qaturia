@@ -14,6 +14,7 @@ use Dedoc\Scramble\Support\Generator\Schema;
 use Dedoc\Scramble\Support\Generator\SecurityRequirement;
 use Dedoc\Scramble\Support\Generator\Server;
 use Dedoc\Scramble\Support\Generator\Types\ArrayType;
+use Dedoc\Scramble\Support\Generator\Types\IntegerType;
 use Dedoc\Scramble\Support\Generator\Types\ObjectType;
 use Dedoc\Scramble\Support\Generator\Types\StringType;
 use Dedoc\Scramble\Support\Generator\Types\Type;
@@ -46,7 +47,24 @@ class LiveOperationTransformer implements OperationTransformer
         if (str_contains($name, '.store')) {
             $this->error($operation, 409, 'Session or connector identity conflicts with an existing authorization.');
         }
+        if (! in_array(strtolower($operation->method), ['get', 'head'], true) && $name !== 'live.v1.sessions.destroy') {
+            $this->error($operation, 410, 'LIVE_SESSION_RETIRED: this client identity or replay source cannot be recreated or written.');
+        }
         $components = $this->types->getComponents();
+        if ($name === 'live.v1.sessions.destroy') {
+            $result = (new ObjectType)->addProperty('clientSessionId', (new StringType)->format('uuid'))
+                ->addProperty('outcome', (new StringType)->enum(['deleted', 'already_deleted', 'absent']))
+                ->addProperty('deletedSessionCount', new IntegerType)->addProperty('deletedImageCount', new IntegerType)
+                ->setRequired(['clientSessionId', 'outcome', 'deletedSessionCount', 'deletedImageCount']);
+            $reference = $components->addSchema('LiveSessionDeletionResult', Schema::fromType($result));
+            $operation->responses = array_values(array_filter($operation->responses ?? [], fn ($response): bool => ! $response instanceof Response || (int) $response->code >= 400));
+            $operation->addResponse(Response::make(200)->setContent('application/json', $reference));
+            $this->error($operation, 404, 'Development-only operation unavailable here, or identity not accessible to this creator/business owner.');
+            $failure = (new ObjectType)->addProperty('code', (new StringType)->enum(['LIVE_SESSION_CLEANUP_FAILED', 'LIVE_LEGACY_CACHE_EXPIRING']))
+                ->addProperty('message', new StringType)->setRequired(['code', 'message']);
+            $operation->addResponse(Response::make(503)->setDescription('Deletion incomplete; retry the same clientSessionId after Retry-After seconds. Identity remains retired and references are retained.')->setContent('application/json', Schema::fromType($failure)));
+            $operation->description .= ' Available only in local/testing. Identifies the session by clientSessionId within the authenticated business. Requires live.ingest and session creator or business owner authorization for every linked descendant. Absence and confirmed retries succeed. No soft-deleted content is retained; only UUID retirement markers prevent resurrection. Legacy untracked cache may require a bounded expiry wait.';
+        }
         $variants = [];
         $payloads = [];
         foreach (array_keys(LiveEventSchema::SOURCES) as $type) {
@@ -68,6 +86,15 @@ class LiveOperationTransformer implements OperationTransformer
         foreach ($components->schemas as $schemaName => $schema) {
             if (str_contains($schemaName, 'Live') && str_ends_with($schemaName, 'Request') && $schema instanceof Schema && $schema->type instanceof ObjectType) {
                 unset($schema->type->properties['businessId'], $schema->type->properties['team_id']);
+            }
+        }
+        if ($name === 'live.v1.sessions.store') {
+            $success = collect($operation->responses)->first(fn ($response): bool => $response instanceof Response && (int) $response->code === 200);
+            if ($success instanceof Response) {
+                $created = clone $success;
+                $created->code = 201;
+                $created->description = 'New room authorization created. Identical retries return 200.';
+                $operation->addResponse($created);
             }
         }
         if ($name !== 'live.v1.events.ingest') {

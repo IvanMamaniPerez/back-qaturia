@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ListLiveEventsRequest;
 use App\Http\Requests\StoreLiveSessionRequest;
 use App\Http\Resources\LiveSessionResource;
-use App\Models\Business;
 use App\Models\LiveSession;
 use App\Services\LiveAccessService;
+use App\Services\LiveSessionDeletionService;
+use App\Services\LiveSessionIdentityService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class LiveSessionController extends Controller
 {
@@ -19,27 +21,26 @@ class LiveSessionController extends Controller
 
     public function index(ListLiveEventsRequest $request): AnonymousResourceCollection
     {
-        return LiveSessionResource::collection(LiveSession::where('business_id', $request->user()->team_id)
+        return LiveSessionResource::collection(LiveSession::where('business_id', $request->user()->team_id)->whereNotExists(fn ($query) => $query->selectRaw('1')->from('live_session_retirements')->whereColumn('live_session_retirements.business_id', 'live_sessions.business_id')->whereColumn('live_session_retirements.client_session_id', 'live_sessions.client_session_id'))
             ->orderByDesc('created_at')->orderByDesc('id')->paginate($request->integer('per_page', 25))->withQueryString());
     }
 
-    /** Create a room authorization. Retrying clientSessionId returns the existing session; a different room returns 409. */
-    public function store(StoreLiveSessionRequest $request): LiveSessionResource
+    /** Create a room authorization; replay source identity is optional and immutable. Retired identities return 410. */
+    public function store(StoreLiveSessionRequest $request, LiveSessionIdentityService $identities): LiveSessionResource
     {
-        $data = $request->validated();
-        $session = DB::transaction(function () use ($request, $data): LiveSession {
-            Business::whereKey($request->user()->team_id)->lockForUpdate()->firstOrFail();
-            $session = LiveSession::firstOrCreate(['business_id' => $request->user()->team_id, 'client_session_id' => $data['clientSessionId']], [
-                'created_by' => $request->user()->id, 'platform' => $data['platform'], 'source_room_id' => $data['sourceRoomId'],
-                'creator' => $data['creator'] ?? null, 'initial_creator' => $data['creator'] ?? null,
-                'title' => $data['title'] ?? null, 'initial_title' => $data['title'] ?? null, 'status' => 'initialized',
-            ]);
-            abort_unless($session->source_room_id === $data['sourceRoomId'] && $session->platform === $data['platform'], 409, 'SESSION_IDENTITY_CONFLICT');
+        return new LiveSessionResource($identities->create($request->user(), $request->validated()));
+    }
 
-            return $session;
-        }, 3);
+    /** Development only. Permanently delete this client identity and explicitly linked descendants. */
+    public function destroy(Request $request, string $clientSessionId, LiveSessionDeletionService $deletion): JsonResponse
+    {
+        abort_unless(app()->environment(['local', 'testing']), 404);
 
-        return new LiveSessionResource($session);
+        try {
+            return response()->json($deletion->delete($request->user(), $clientSessionId))->header('Cache-Control', 'private, no-store');
+        } catch (HttpException $exception) {
+            return response()->json(['code' => $exception->getMessage(), 'message' => $exception->getMessage()], $exception->getStatusCode(), $exception->getHeaders())->header('Cache-Control', 'private, no-store');
+        }
     }
 
     public function show(Request $request, string $session): LiveSessionResource

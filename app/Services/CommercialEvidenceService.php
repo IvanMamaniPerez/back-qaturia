@@ -16,7 +16,7 @@ class CommercialEvidenceService
 {
     public const OPEN_STATUSES = ['pending', 'delivered', 'acknowledged'];
 
-    public function __construct(private CommercialEvidencePolicy $policy, private LiveAccessService $access, private CommercialContextService $context) {}
+    public function __construct(private CommercialEvidencePolicy $policy, private LiveAccessService $access, private CommercialContextService $context, private LiveSessionIdentityService $identities) {}
 
     public function connector(User $user, LiveSession $session, string $instance): LiveConnector
     {
@@ -91,7 +91,8 @@ class CommercialEvidenceService
     public function capability(LiveConnector $connector, array $data): CommercialDeviceCapability
     {
         return DB::transaction(function () use ($connector, $data): CommercialDeviceCapability {
-            LiveSession::whereKey($connector->live_session_id)->lockForUpdate()->firstOrFail();
+            $activeSession = LiveSession::whereKey($connector->live_session_id)->lockForUpdate()->firstOrFail();
+            $this->identities->assertActive($activeSession);
             $old = CommercialDeviceCapability::find($connector->id);
             if ($old && ($old->connection_epoch !== $data['connectionEpoch'] || $old->stream_generation !== ($data['streamGeneration'] ?? null) || ! $data['consent'] || ! $data['captureEnabled'])) {
                 CommercialEvidenceRequest::where('live_connector_id', $connector->id)->whereIn('status', self::OPEN_STATUSES)->update(['status' => 'canceled', 'updated_at' => now('UTC')]);
@@ -124,6 +125,7 @@ class CommercialEvidenceService
     {
         return DB::transaction(function () use ($user, $session, $requestId, $data, $result): CommercialEvidenceRequest {
             LiveSession::whereKey($session->id)->lockForUpdate()->firstOrFail();
+            $this->identities->assertActive($session);
             $connector = $this->connector($user, $session, $data['connectorInstanceId']);
             $request = CommercialEvidenceRequest::where('business_id', $user->team_id)->where('live_session_id', $session->id)->where('live_connector_id', $connector->id)->whereKey($requestId)->lockForUpdate()->firstOrFail();
             abort_unless($data['connectionEpoch'] === $request->connection_epoch && $data['streamGeneration'] === $request->stream_generation, 409, 'STREAM_GENERATION_MISMATCH');

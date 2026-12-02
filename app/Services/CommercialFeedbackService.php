@@ -13,13 +13,14 @@ use Illuminate\Validation\ValidationException;
 
 class CommercialFeedbackService
 {
-    public function __construct(private CommercialDemandProjector $demand, private CommercialContextService $context, private CommercialCatalogSearch $catalog) {}
+    public function __construct(private CommercialDemandProjector $demand, private CommercialContextService $context, private CommercialCatalogSearch $catalog, private LiveSessionIdentityService $identities) {}
 
     /** @param array<string, mixed> $data */
     public function correct(User $user, LiveSession $session, string $analysisId, array $data): CommercialAnalysis
     {
         return DB::transaction(function () use ($user, $session, $analysisId, $data): CommercialAnalysis {
             LiveSession::whereKey($session->id)->lockForUpdate()->firstOrFail();
+            $this->identities->assertActive($session);
             $source = CommercialAnalysis::where('business_id', $user->team_id)->where('live_session_id', $session->id)->findOrFail($analysisId);
             abort_unless($source->status === 'completed', 409, 'ANALYSIS_NOT_COMPLETED');
             $hash = hash('sha256', json_encode(collect($data)->sortKeys()->all(), JSON_THROW_ON_ERROR));

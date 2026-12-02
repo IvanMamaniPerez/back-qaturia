@@ -76,12 +76,12 @@
   "crm.v2.quotes.store.post": "5885add9d1e119d5fb30bfda355a99b954b51fb565a46980083e11b12872d352",
   "crm.v2.quotes.update.patch": "b3e50bb9ee87b26a499b8dc277d167ae9823d61f010acd530945267a7bcaa4db",
   "crm.v2.quotes.update.put": "62afd388ddf2080edde708464baa727f90d32c040982154957a5384ecf702629",
-  "live.v1.connectors.destroy.delete": "e08faa42c31915f5e7a4608ed90b7fdc51943a2b4b94f570624935c58686b7c3",
-  "live.v1.connectors.store.post": "7e716fdb6d6cafb2aae8f1b98b5c3a49fbc9e6f7ff3511ec570aef48109f4ccb",
+  "live.v1.connectors.destroy.delete": "1b6854a0d3a9070c092abf5372f2e8dff236f31d55a05e37f9350a525bcce020",
+  "live.v1.connectors.store.post": "cd0bcf187570a502a7b7d915d14ea2cd355315a8b0e53431a60cc71ca2307bc4",
   "live.v1.coverage.index.get": "19541b482d676d5514cd624a3b64baea50140653596c2529dfaa8f454d7db37b",
   "live.v1.events.index.get": "f991e72aaf5f18bb7e78a30baf647f3508e59212a58fb733c0ffd9fff05e689c",
-  "live.v1.events.ingest.post": "aed702946c907a21048ab9afb0f35010725f0976e6b92631cdcb19c9ca5f0b12",
-  "live.v1.sessions.index.get": "955cd4c2d3306544509eb716eb2969adc65e1b7bf49ac4d30faaa697f7f1eaf2",
-  "live.v1.sessions.show.get": "852903e86a059366a882786422ec354f6bc42c70ccb6889acb164f2c5d7a8011",
-  "live.v1.sessions.store.post": "ade49bb8e5f946b16539242177489873ef28c9a4d3196234dd86e8bf8d65deab"
+  "live.v1.events.ingest.post": "162decc1eb291fbb94ef66a9aa5c3341dbf36ec6ee00d50f6dcde00cf08a86da",
+  "live.v1.sessions.index.get": "57e682f85406c022e0c61770e46722e5e762123de8ac2d0a208f8d7c595361ba",
+  "live.v1.sessions.show.get": "e9c2564cfd7d96f09cb94a4e3f2b8af3bb36b505b0a63d455b70ecdcf0f33072",
+  "live.v1.sessions.store.post": "453987845d62accb436d590a1e1f542b27cbaa3f8aa82069307d876c86d25c8f"
 }

@@ -16,6 +16,7 @@ class StoreLiveSessionRequest extends FormRequest
     {
         return [
             'clientSessionId' => ['required', 'uuid'],
+            'sourceClientSessionId' => ['nullable', 'uuid', 'different:clientSessionId'],
             'platform' => ['required', 'string', 'in:tiktok'],
             'sourceRoomId' => ['required', 'string', 'max:128'],
             'creator' => ['nullable', 'string', 'max:255'],
