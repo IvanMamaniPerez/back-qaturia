@@ -195,7 +195,7 @@
         "AVAILABILITY_INQUIRY"
       ],
       "productStatus": "UNRESOLVED",
-      "evidenceDecision": "evidence_not_needed",
+      "evidenceDecision": "media_unavailable",
       "entities": []
     },
     {
@@ -232,7 +232,7 @@
         "PRODUCT_DETAILS"
       ],
       "productStatus": "UNRESOLVED",
-      "evidenceDecision": "evidence_not_needed",
+      "evidenceDecision": "media_unavailable",
       "entities": []
     },
     {
@@ -265,7 +265,7 @@
         "PROMOTION_INQUIRY"
       ],
       "productStatus": "UNRESOLVED",
-      "evidenceDecision": "evidence_not_needed",
+      "evidenceDecision": "media_unavailable",
       "entities": []
     },
     {
@@ -278,7 +278,7 @@
         "PURCHASE_INTEREST"
       ],
       "productStatus": "UNRESOLVED",
-      "evidenceDecision": "evidence_not_needed",
+      "evidenceDecision": "media_unavailable",
       "entities": [
         {
           "type": "PRODUCT_CATEGORY",
@@ -370,7 +370,7 @@
         "PRODUCT_DETAILS"
       ],
       "productStatus": "UNRESOLVED",
-      "evidenceDecision": "evidence_not_needed",
+      "evidenceDecision": "media_unavailable",
       "entities": []
     },
     {
@@ -383,7 +383,7 @@
         "PRODUCT_PREFERENCE"
       ],
       "productStatus": "UNRESOLVED",
-      "evidenceDecision": "evidence_not_needed",
+      "evidenceDecision": "media_unavailable",
       "entities": [
         {
           "type": "COLOR",
@@ -402,7 +402,7 @@
         "PRODUCT_REJECTION"
       ],
       "productStatus": "UNRESOLVED",
-      "evidenceDecision": "evidence_not_needed",
+      "evidenceDecision": "media_unavailable",
       "entities": [
         {
           "type": "NEGATION",

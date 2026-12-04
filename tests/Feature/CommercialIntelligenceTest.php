@@ -68,7 +68,7 @@ test('persists idempotent analysis and signed demand without catalog video or LL
     expect($event->fresh()->payload['text'])->toBe('no quiero negro quiero azul');
 });
 
-test('resolves only active exact business SKU and does not capture a confirmed reference', function () {
+test('resolves only active exact business SKU and keeps media eligibility for its context', function () {
     $event = commercialEvent('FS-120 precio');
     Product::create(['team_id' => $event->business_id, 'name' => 'Casaca', 'code' => 'FS-120', 'active' => true]);
     Product::create(['team_id' => LiveConnector::factory()->create()->business_id, 'name' => 'Foreign', 'code' => 'FS-120', 'active' => true]);
@@ -77,7 +77,8 @@ test('resolves only active exact business SKU and does not capture a confirmed r
 
     expect($analysis->interpretation['productStatus'])->toBe('EXPLICIT_CONFIRMED');
     expect($analysis->interpretation['productReferences'])->toHaveCount(1);
-    expect($analysis->interpretation['evidence']['decision'])->toBe('evidence_not_needed');
+    expect($analysis->interpretation['evidence']['decision'])->toBe('media_unavailable');
+    expect($analysis->interpretation['evidence']['reasonCode'])->toBe('MEDIA_DISABLED');
 });
 
 test('keeps unresolved a SKU that exists exclusively in another business', function () {
@@ -285,7 +286,8 @@ test('an explicit SKU mention without a question still resolves the catalog refe
     $analysis = completeCommercial($event);
 
     expect($analysis->interpretation['productStatus'])->toBe('EXPLICIT_CONFIRMED');
-    expect($analysis->interpretation['evidence']['decision'])->toBe('evidence_not_needed');
+    expect($analysis->interpretation['evidence']['decision'])->toBe('media_unavailable');
+    expect($analysis->interpretation['evidence']['reasonCode'])->toBe('MEDIA_DISABLED');
 });
 
 test('the search index stores only search data and resolves current CRM public identifiers', function () {

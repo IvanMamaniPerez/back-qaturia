@@ -2,9 +2,9 @@
 
 return [
     'analysis_enabled' => (bool) env('COMMERCIAL_ANALYSIS_ENABLED', false),
-    'analyzer_version' => 'rules-v2.1',
+    'analyzer_version' => 'rules-v2.4',
     'taxonomy_version' => 'commercial-v1',
-    'lexicon_version' => env('COMMERCIAL_LEXICON_VERSION', 'es-PE-v2'),
+    'lexicon_version' => env('COMMERCIAL_LEXICON_VERSION', 'es-PE-v3'),
     'llm_mode' => env('COMMERCIAL_LLM_MODE', 'off'),
     'evidence_enabled' => (bool) env('COMMERCIAL_EVIDENCE_ENABLED', false),
     'policy_version' => 'evidence-v2',
@@ -28,6 +28,11 @@ return [
         'presio' => 'precio', 'perscio' => 'precio', 'precios' => 'precio', 'prec' => 'precio',
         'tenis' => 'zapatillas', 'tennis' => 'zapatillas', 'zapatos' => 'zapato',
         'botines' => 'botin', 'tacones' => 'tacon', 'pantunfla' => 'pantufla', 'pantuflas' => 'pantufla',
+        'vestidos' => 'vestido', 'maxivestido' => 'vestido', 'maxivestidos' => 'vestido',
+        'faldas' => 'falda', 'falditas' => 'falda', 'faldita' => 'falda', 'flada' => 'falda',
+        'blusas' => 'blusa', 'camisas' => 'camisa', 'pantalones' => 'pantalon', 'politos' => 'polo', 'polito' => 'polo',
+        'strech' => 'stretch', 'sttech' => 'stretch', 'precioo' => 'precio',
+        'entregas' => 'entrega', 'recoget' => 'recoger',
         'onidad' => 'unidad', 'deportivos' => 'deportivo',
         'casakita' => 'casaca', 'casakitas' => 'casaca', 'casacas' => 'casaca', 'kasaka' => 'casaca',
     ],
@@ -39,5 +44,5 @@ return [
         'cooldown_seconds' => 120,
         'maximum_observations' => 2000,
     ],
-    'business_overrides' => [],
+    'business_overrides' => json_decode((string) env('COMMERCIAL_BUSINESS_OVERRIDES', '{}'), true, 512, JSON_THROW_ON_ERROR),
 ];

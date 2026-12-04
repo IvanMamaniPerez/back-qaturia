@@ -3,6 +3,7 @@
 use App\Models\LiveConnector;
 use App\Models\User;
 use App\Services\CommercialAnalysisService;
+use App\Services\CommercialEvidencePolicy;
 use App\Services\CommercialEvidenceService;
 use Illuminate\Support\Str;
 
@@ -145,3 +146,30 @@ test('commercial writes consistently reject unexpected ownership fields', functi
 
     expect($command->fresh()->status)->toBe('pending');
 })->with(['ack', 'result', 'capability', 'feedback']);
+
+test('keeps visual context for product inquiries even with an identified product', function (string $status) {
+    $interpretation = [
+        'intents' => [['code' => 'VARIANT_INQUIRY']], 'productStatus' => $status,
+        'entities' => [], 'productReferences' => [],
+    ];
+    $capability = ['media_available' => true, 'consent' => true, 'capture_enabled' => true, 'remaining_captures' => 3];
+
+    $result = app(CommercialEvidencePolicy::class)->decide($interpretation, $capability);
+
+    expect($result['decision'])->toBe('evidence_requested');
+})->with(['UNRESOLVED', 'SUGGESTED', 'EXPLICIT_CONFIRMED', 'CONTEXT_CONFIRMED', 'CONFLICTING_EVIDENCE']);
+
+test('retains visual product context from attributes without requesting images for social comments', function (array $entities, string $intent, string $decision) {
+    $interpretation = ['intents' => [['code' => $intent]], 'productStatus' => 'UNRESOLVED', 'entities' => $entities, 'productReferences' => []];
+    $capability = ['media_available' => true, 'consent' => true, 'capture_enabled' => true, 'remaining_captures' => 3];
+
+    $result = app(CommercialEvidencePolicy::class)->decide($interpretation, $capability);
+
+    expect($result['decision'])->toBe($decision);
+})->with([
+    'color' => [[['type' => 'COLOR', 'polarity' => 'positive']], 'UNKNOWN', 'evidence_requested'],
+    'size' => [[['type' => 'SIZE', 'polarity' => 'positive']], 'UNKNOWN', 'evidence_requested'],
+    'social' => [[], 'GREETING', 'evidence_not_needed'],
+    'spam' => [[['type' => 'COLOR', 'polarity' => 'positive']], 'SPAM', 'evidence_not_needed'],
+    'rejected color remains product context' => [[['type' => 'COLOR', 'polarity' => 'negative']], 'UNKNOWN', 'evidence_requested'],
+]);

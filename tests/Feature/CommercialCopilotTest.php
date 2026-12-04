@@ -3,8 +3,11 @@
 use App\Models\LiveConnector;
 use App\Models\LiveEvent;
 use App\Models\LiveSession;
+use App\Models\User;
+use App\Services\ApiTokenSessionService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\PersonalAccessToken;
 use VentureDrake\LaravelCrm\Models\Product;
 
 require_once __DIR__.'/../Support/commercial.php';
@@ -108,5 +111,52 @@ test('moderation and permanent session deletion remove recommendation evidence a
     ])->assertOk();
     $this->assertDatabaseCount('commercial_recommendation_decisions', 1);
     $this->deleteJson('/api/v1/live/sessions/by-client/'.$session->client_session_id)->assertOk();
+    $this->assertDatabaseCount('commercial_recommendation_decisions', 0);
+});
+
+test('copilot respects read only bearer abilities and denies unauthenticated decisions', function () {
+    $connector = copilotSession();
+    $event = copilotComment($connector, 'viewer-a');
+    copilotComment($connector, 'viewer-b');
+    $uri = '/api/v1/live/sessions/'.$event->live_session_id.'/commercial/recommendations';
+    $this->getJson($uri)->assertUnauthorized();
+    $user = User::findOrFail($connector->user_id);
+    $token = app(ApiTokenSessionService::class)->issue($user, 'read only copilot')['access_token'];
+    PersonalAccessToken::findToken($token)->update(['abilities' => ['live.read']]);
+    $candidate = $this->withToken($token)->getJson($uri)->assertOk()->assertJsonPath('canDecide', false)->json('recommendations.0');
+    $this->postJson($uri.'/'.$candidate['key'].'/decisions', [
+        'decision' => 'attended', 'evidenceVersion' => $candidate['evidenceVersion'], 'idempotencyKey' => (string) Str::uuid(),
+    ])->assertForbidden();
+    $this->assertDatabaseCount('commercial_recommendation_decisions', 0);
+});
+
+test('copilot suppresses recommendations when analysis is disabled or the session is a replay', function () {
+    $connector = copilotSession();
+    $event = copilotComment($connector, 'viewer-a');
+    copilotComment($connector, 'viewer-b');
+    $uri = '/api/v1/live/sessions/'.$event->live_session_id.'/commercial/recommendations';
+    $candidate = $this->withToken(commercialToken($event))->getJson($uri)->assertOk()->json('recommendations.0');
+    config(['commercial.analysis_enabled' => false]);
+    $this->getJson($uri)->assertOk()->assertJsonPath('status', 'disabled')->assertJsonCount(0, 'recommendations');
+    $this->postJson($uri.'/'.$candidate['key'].'/decisions', [
+        'decision' => 'attended', 'evidenceVersion' => $candidate['evidenceVersion'], 'idempotencyKey' => (string) Str::uuid(),
+    ])->assertConflict();
+    config(['commercial.analysis_enabled' => true]);
+    LiveSession::whereKey($connector->live_session_id)->update(['source_client_session_id' => (string) Str::uuid()]);
+    $this->getJson($uri)->assertOk()->assertJsonPath('status', 'inactive')->assertJsonCount(0, 'recommendations');
+    $this->assertDatabaseCount('commercial_recommendation_decisions', 0);
+});
+
+test('decisions require the currently visible evidence revision and reject unexpected fields', function () {
+    $connector = copilotSession();
+    $event = copilotComment($connector, 'viewer-a');
+    copilotComment($connector, 'viewer-b');
+    $uri = '/api/v1/live/sessions/'.$event->live_session_id.'/commercial/recommendations';
+    $candidate = $this->withToken(commercialToken($event))->getJson($uri)->assertOk()->json('recommendations.0');
+    $request = ['decision' => 'attended', 'evidenceVersion' => $candidate['evidenceVersion'], 'idempotencyKey' => (string) Str::uuid()];
+    $decisionUri = $uri.'/'.$candidate['key'].'/decisions';
+    $this->postJson($decisionUri, [...$request, 'business_id' => $connector->business_id])->assertUnprocessable()->assertJsonValidationErrors('payload');
+    copilotComment($connector, 'viewer-c');
+    $this->postJson($decisionUri, $request)->assertConflict();
     $this->assertDatabaseCount('commercial_recommendation_decisions', 0);
 });
