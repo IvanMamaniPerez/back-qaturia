@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\CommercialAnalysisController;
 use App\Http\Controllers\Api\CommercialCapabilityController;
 use App\Http\Controllers\Api\CommercialConfigController;
+use App\Http\Controllers\Api\CommercialCopilotController;
 use App\Http\Controllers\Api\CommercialEvidenceController;
 use App\Http\Controllers\Api\CommercialEvidenceImageController;
 use App\Http\Controllers\Api\CommercialFeedbackController;
@@ -19,6 +20,8 @@ Route::prefix('v1/live')->name('live.v1.')->middleware(['auth:sanctum', EnsureAp
     Route::prefix('sessions/{session}/commercial')->whereUuid('session')->name('commercial.')->group(function (): void {
         Route::get('analyses', [CommercialAnalysisController::class, 'index'])->name('analyses.index');
         Route::get('summary', [CommercialAnalysisController::class, 'summary'])->name('summary');
+        Route::get('recommendations', [CommercialCopilotController::class, 'index'])->name('recommendations.index');
+        Route::post('recommendations/{recommendation}/decisions', [CommercialCopilotController::class, 'store'])->where('recommendation', '[a-f0-9]{64}')->name('recommendations.decisions.store');
         Route::get('config', [CommercialConfigController::class, 'show'])->name('config');
         Route::put('capabilities', [CommercialCapabilityController::class, 'update'])->name('capabilities.update');
         Route::post('evidence-requests/{evidenceRequest}/images/prepare', [CommercialEvidenceImageController::class, 'prepare'])->whereUuid('evidenceRequest')->name('images.prepare');

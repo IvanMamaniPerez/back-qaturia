@@ -31,5 +31,13 @@ return [
         'onidad' => 'unidad', 'deportivos' => 'deportivo',
         'casakita' => 'casaca', 'casakitas' => 'casaca', 'casacas' => 'casaca', 'kasaka' => 'casaca',
     ],
+    'copilot' => [
+        'window_seconds' => 180,
+        'minimum_authors' => 2,
+        'minimum_renewed_authors' => 2,
+        'snooze_seconds' => 60,
+        'cooldown_seconds' => 120,
+        'maximum_observations' => 2000,
+    ],
     'business_overrides' => [],
 ];

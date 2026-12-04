@@ -14,6 +14,8 @@ return [
     'routes' => [
         'live.v1.commercial.analyses.index',
         'live.v1.commercial.summary',
+        'live.v1.commercial.recommendations.index',
+        'live.v1.commercial.recommendations.decisions.store',
         'live.v1.commercial.config',
         'live.v1.commercial.capabilities.update',
         'live.v1.commercial.evidence.index',

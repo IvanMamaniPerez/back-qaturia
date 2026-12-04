@@ -1,11 +1,11 @@
 {
-    "code_revision": "8d9ec76e96891d5ec1465af892d7bcd999ea9850",
-    "contract_sha256": "fc1779f1bf8d12be9583eda051309c1ccdbc98c724f89002a5dfe05f364069bd",
+    "code_revision": "5cafb1329526c49ccb402564a87fd99fd5746a47",
+    "contract_sha256": "2d4c7ce4db3af88ae0996479d542a7116756c1844c7d92e86df8dc35dc1cde76",
     "diagnostics_count": 44,
     "diagnostics_sha256": "040ff7992aeba5dd8fed2b55a83320e9fb388f3d1a786176bdd20912992f413b",
     "generator": "dedoc/scramble",
     "generator_version": "v0.13.55",
-    "source_sha256": "ff4456daf6cdf60bca5b58e3553c754104df4e5fd1576866536ab0bc3584b920",
+    "source_sha256": "3294be898a00f57059fa7f6d9a2b6a213375f5450bc56ce8e0c69cae2a9cea31",
     "status": "draft",
     "working_tree_dirty": true
 }

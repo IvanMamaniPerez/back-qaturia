@@ -1,5 +1,5 @@
 {
-    "contract_sha256": "fc1779f1bf8d12be9583eda051309c1ccdbc98c724f89002a5dfe05f364069bd",
+    "contract_sha256": "2d4c7ce4db3af88ae0996479d542a7116756c1844c7d92e86df8dc35dc1cde76",
     "operations": [
         {
             "description": "",
@@ -1271,6 +1271,34 @@
                 "LIVE Commercial"
             ],
             "url_path": "//api/v1/live/sessions/{session}/commercial/evidence-requests/{evidenceRequest}/images"
+        },
+        {
+            "description": "",
+            "limitations": [],
+            "method": "POST",
+            "operationId": "live.v1.commercial.recommendations.decisions.store.post",
+            "path": "/api/v1/live/sessions/{session}/commercial/recommendations/{recommendation}/decisions",
+            "revision": "850bc141099725803f587e62248a6b0343c2988a173754ffde3ed396aa4ba3e7",
+            "status": "inferred",
+            "summary": "Record a presenter decision; does not send a message, reserve or create an order",
+            "tags": [
+                "LIVE Commercial"
+            ],
+            "url_path": "//api/v1/live/sessions/{session}/commercial/recommendations/{recommendation}/decisions"
+        },
+        {
+            "description": "",
+            "limitations": [],
+            "method": "GET",
+            "operationId": "live.v1.commercial.recommendations.index.get",
+            "path": "/api/v1/live/sessions/{session}/commercial/recommendations",
+            "revision": "51a732d8d9185a97b39c8e4d38d682feda98abdeac9570f6e9ff7ef150a6c92a",
+            "status": "inferred",
+            "summary": "Recent observed demand and at most three actionable recommendations",
+            "tags": [
+                "LIVE Commercial"
+            ],
+            "url_path": "//api/v1/live/sessions/{session}/commercial/recommendations"
         },
         {
             "description": "",

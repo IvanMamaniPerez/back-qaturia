@@ -15,7 +15,7 @@ test('commercial publication preserves accepted operation revisions and the diag
         expect($actual[$operation])->toBe($revision, $operation);
     }
     $new = array_filter(array_keys($actual), fn (string $id): bool => str_starts_with($id, 'live.v1.commercial.'));
-    expect($new)->toHaveCount(11);
+    expect($new)->toHaveCount(13);
     $version = json_decode(file_get_contents(base_path('contracts/contract-version.json')), true, 512, JSON_THROW_ON_ERROR);
     expect($version['diagnostics_count'])->toBe(44);
 });
