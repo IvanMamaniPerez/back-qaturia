@@ -28,6 +28,9 @@ class CommercialContextService
     {
         $author = $event->payload['authorId'] ?? null;
         $authorKey = $this->authorKey($event);
+        if (config('commercial.decision_provider') === 'jev') {
+            return $this->jevContext($event, $authorKey);
+        }
         if ($authorKey === null) {
             return ['authorKey' => null, 'previous' => null];
         }
@@ -38,6 +41,41 @@ class CommercialContextService
         $analysis = $previous ? CommercialAnalysis::where('business_id', $event->business_id)->where('live_event_id', $previous->id)->where('active', true)->where('status', 'completed')->first() : null;
 
         return ['authorKey' => $authorKey, 'previous' => $analysis ? array_intersect_key($analysis->interpretation ?? [], array_flip(['productStatus', 'productReferences'])) : null, 'previousEventId' => $previous?->id, 'businessId' => $event->business_id, 'numericSize' => $this->inferSize($event) ?? $this->reviewedSize($event)];
+    }
+
+    /** @return array<string, mixed> */
+    private function jevContext(LiveEvent $event, ?string $authorKey): array
+    {
+        $author = $event->payload['authorId'] ?? null;
+        $base = LiveEvent::where('business_id', $event->business_id)->where('live_session_id', $event->live_session_id)
+            ->where('event_type', 'live.comment.received.v1')->where('source_kind', 'platform')
+            ->where('observed_at', '<', $event->observed_at->format('Y-m-d H:i:s.u'))
+            ->where('observed_at', '>=', $event->observed_at->subSeconds(config('commercial.jev.context_seconds'))->format('Y-m-d H:i:s.u'))
+            ->where('received_at', '<=', $event->received_at->format('Y-m-d H:i:s.u'))
+            ->whereNotExists(fn ($query) => $query->selectRaw('1')->from('live_comment_states')
+                ->whereColumn('live_comment_states.live_event_id', 'live_events.id')->whereNotNull('deleted_at'))
+            ->orderByDesc('observed_at')->orderByDesc('id');
+        $bots = config('commercial.business_overrides.'.$event->business_id.'.bot_author_ids', []);
+        if ($bots !== []) {
+            $base->whereNotIn('payload->authorId', $bots);
+        }
+        $same = $authorKey === null ? collect() : (clone $base)->where('payload->authorId', $author)->limit(config('commercial.jev.same_author_limit'))->get();
+        $nearby = (clone $base)->when($authorKey !== null, fn ($query) => $query->where('payload->authorId', '!=', $author))
+            ->limit(config('commercial.jev.nearby_limit'))->get();
+        $format = fn ($events) => $events->reverse()->map(fn (LiveEvent $prior): array => [
+            'text' => mb_substr((string) ($prior->payload['text'] ?? ''), 0, config('commercial.jev.context_comment_chars')),
+            'seconds_before_target' => $prior->observed_at->diffInSeconds($event->observed_at, true),
+        ])->values()->all();
+        $previous = $same->first();
+        $analysis = $previous ? CommercialAnalysis::where('business_id', $event->business_id)->where('live_event_id', $previous->id)
+            ->where('analyzer_version', config('commercial.analyzer_version'))->where('active', true)->where('status', 'completed')->first() : null;
+
+        return [
+            'authorKey' => $authorKey, 'businessId' => $event->business_id,
+            'sameAuthorComments' => $format($same), 'nearbyComments' => $format($nearby),
+            'previous' => $analysis ? array_intersect_key($analysis->interpretation ?? [], array_flip(['productStatus', 'productReferences'])) : null,
+            'previousEventId' => $previous?->id,
+        ];
     }
 
     /** @return array{value: string, sourceText: string, span: array{int, int}}|null */

@@ -2,6 +2,41 @@
 
 Implementación backend del hito determinista del plan `PLN-BACK-QATURIA-MOTOR-COMERCIAL-V1_1.md`. Reutiliza QAT-04 en `main`, Sanctum, los permisos LIVE, UUID y catálogo CRM existentes. No necesita video ni catálogo para interpretar. Los flags están apagados por defecto. En el entorno local de pruebas ya están activados por el usuario. El estado actual, protocolo de imágenes, pruebas y pendientes están en [ESTADO-MOTOR-COMERCIAL-Y-PRUEBAS-FRONTEND.md](ESTADO-MOTOR-COMERCIAL-Y-PRUEBAS-FRONTEND.md).
 
+## Piloto del copiloto: Jev / Laya System One
+
+El proveedor por defecto en esta rama es `jev` (protocolo compatible con Laya local en CPU). No usa las intenciones regex como fallback. `rules` queda disponible exclusivamente como control de regresión y rollback explícito. El modelo recibe el comentario objetivo, hasta cinco comentarios anteriores del mismo autor y hasta ocho de otros espectadores del mismo LIVE (90 segundos, orden cronológico, anteriores también por recepción, máximo 160 caracteres cada uno). No se envían IDs de negocio, autor ni sesión. Se excluyen comentarios eliminados y bots configurados. No necesita imagen ni audio.
+
+La decisión comercial binaria y cinco familias de intenciones con opción NONE se evalúan en una solicitud. Las probabilidades no se consideran precisión medida: los umbrales iniciales (puerta 0.65, opción 0.60, margen 0.15) requieren calibración sobre un holdout anotado. La abstención no genera señales. Una respuesta inválida o error de servicio falla el análisis y permite el reintento del job; no invoca regex. La extracción literal de entidades y el catálogo se conservan como pasos posteriores, sin promover intenciones. La inferencia de talla por regex del contexto anterior se deshabilita en modo Jev.
+
+```dotenv
+COMMERCIAL_ANALYSIS_ENABLED=true
+COMMERCIAL_DECISION_PROVIDER=jev
+COMMERCIAL_JEV_URL=http://127.0.0.1:8090/v1/systemone
+COMMERCIAL_JEV_MODEL=multilingual
+COMMERCIAL_JEV_TIMEOUT_SECONDS=10
+COMMERCIAL_JEV_GATE_THRESHOLD=0.65
+COMMERCIAL_JEV_INTENT_THRESHOLD=0.60
+COMMERCIAL_JEV_MINIMUM_MARGIN=0.15
+COMMERCIAL_LLM_MODE=off
+COMMERCIAL_EVIDENCE_ENABLED=false
+```
+
+La URL debe ser alcanzable **desde el worker Laravel**, no solo desde el host. Si ya se configuró un endpoint distinto, conservarlo; el modelo es configurable (por ejemplo `pt-es`). El token opcional se configura mediante `COMMERCIAL_JEV_API_KEY`. Luego de cambiar configuración, regenerar la caché de configuración si se usa y reiniciar workers de cola. La inferencia HTTP ocurre fuera del bloqueo de sesión. El copiloto y el resumen no mezclan señales de la versión histórica con las de `jev-v1`. El reconciliador no reclasifica masivamente análisis históricos; para hacerlo selectivamente usar `commercial:reconcile --event=UUID`.
+
+El DTO y las operaciones del frontend permanecen compatibles: `analyzerVersion=jev-v1`, `reasonCodes=JEV_INTENT_ACCEPTED/JEV_ABSTAINED/JEV_NONCOMMERCIAL`, `score=null`, `origin=rules` representa el mapeo de política del contrato v1 (no la fuente regex), y `llm.called=false` porque Jev es un modelo de decisión. La evidencia visual continúa siendo opcional.
+
+Pruebas sin persistencia:
+
+```bash
+php artisan commercial:evaluate --text='con cuanto'
+php artisan commercial:evaluate --text='con cuanto' --context='{"sameAuthorComments":[{"text":"tienes casacas?","seconds_before_target":10}],"nearbyComments":[{"text":"precio de las casacas","seconds_before_target":5}]}'
+php artisan commercial:evaluate --dataset=/ruta/corpus-revisado.json
+```
+
+El corpus admite `items[].context` con esas dos listas. Comparar las métricas con una ejecución de control `COMMERCIAL_DECISION_PROVIDER=rules` (sin caché de configuración), y revisar precisión comercial, falsos positivos, abstención y latencia antes de habilitar el piloto en producción. El resultado del test HTTP simulado prueba la integración, no la calidad real del checkpoint.
+
+Los apartados siguientes documentan la implementación histórica basada en reglas; lo anterior prevalece para el piloto Jev.
+
 ## Alcance y gates
 
 | Área | Entrega | Límite de validación |

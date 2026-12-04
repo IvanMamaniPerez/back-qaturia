@@ -21,6 +21,7 @@
         </include>
     </source>
     <php>
+        <env name="COMMERCIAL_DECISION_PROVIDER" value="rules" force="true"/>
         <ini name="memory_limit" value="512M"/>
         <server name="LARAVEL_CRM_TEAMS" value="false" force="true"/>
         <server name="APP_ENV" value="testing" force="true"/>

@@ -45,6 +45,7 @@ class CommercialCopilotService
             ->join('commercial_analyses as analyses', 'analyses.id', '=', 'signals.analysis_id')
             ->join('live_events as events', 'events.id', '=', 'signals.live_event_id')
             ->where('analyses.business_id', $session->business_id)->where('analyses.live_session_id', $session->id)
+            ->when(config('commercial.decision_provider') === 'jev', fn ($query) => $query->where('analyses.analyzer_version', config('commercial.analyzer_version')))
             ->whereColumn('analyses.live_event_id', 'events.id')->where('analyses.active', true)->where('analyses.status', 'completed')
             ->where('events.business_id', $session->business_id)->where('events.live_session_id', $session->id)
             ->where('events.event_type', 'live.comment.received.v1')->where('events.source_kind', 'platform')

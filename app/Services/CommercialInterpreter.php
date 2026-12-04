@@ -18,7 +18,7 @@ class CommercialInterpreter
     public function __construct(private CommercialTextNormalizer $normalizer) {}
 
     /** @return array<string, mixed> */
-    public function interpret(string $text, ?string $businessId = null): array
+    public function interpret(string $text, ?string $businessId = null, bool $classifyIntents = true): array
     {
         $normalized = $this->normalizer->normalize($text, $businessId);
         $search = $normalized['searchText'];
@@ -47,15 +47,15 @@ class CommercialInterpreter
             'SPAM' => '/(?:https?\s*:\s*\/\s*\/|\b(sigueme|gana dinero|visita mi perfil)\b)/u',
         ];
         $intents = [];
-        foreach ($rules as $intent => $pattern) {
+        foreach ($classifyIntents ? $rules : [] as $intent => $pattern) {
             if (preg_match($pattern, $search)) {
                 $intents[] = ['code' => $intent, 'score' => null, 'origin' => 'rules', 'evidenceSpans' => $this->ruleSpans($pattern, $normalized['tokens'])];
             }
         }
-        if (preg_match('/\b(?:alguien|quien|ella|el|ellos|ellas) (?:ya )?compro\b/u', $search) || preg_match('/\bquiero (?:saber|consultar|preguntar|ver|conocer|informacion)\b/u', $search)) {
+        if ($classifyIntents && (preg_match('/\b(?:alguien|quien|ella|el|ellos|ellas) (?:ya )?compro\b/u', $search) || preg_match('/\bquiero (?:saber|consultar|preguntar|ver|conocer|informacion)\b/u', $search))) {
             $intents = array_values(array_filter($intents, fn (array $intent): bool => $intent['code'] !== 'PURCHASE_REQUEST'));
         }
-        if (preg_match('/\b\d+ (?:sol|soles|dolar|dolares) \?/u', $search) && ! in_array('PRICE_INQUIRY', array_column($intents, 'code'), true)) {
+        if ($classifyIntents && preg_match('/\b\d+ (?:sol|soles|dolar|dolares) \?/u', $search) && ! in_array('PRICE_INQUIRY', array_column($intents, 'code'), true)) {
             $intents[] = ['code' => 'PRICE_INQUIRY', 'score' => null, 'origin' => 'rules', 'evidenceSpans' => $this->ruleSpans('/\b\d+ (?:sol|soles|dolar|dolares) \?/u', $normalized['tokens'])];
         }
         $entities = [];
@@ -133,7 +133,7 @@ class CommercialInterpreter
                 $entities[] = $this->entity('DESTINATION', $token, $token['source'], $polarity);
             }
         }
-        if (in_array('SIZE', array_column($entities, 'type'), true) && ! array_intersect(['PURCHASE_REQUEST', 'RESERVATION_REQUEST'], array_column($intents, 'code')) && ! in_array('VARIANT_INQUIRY', array_column($intents, 'code'), true)) {
+        if ($classifyIntents && in_array('SIZE', array_column($entities, 'type'), true) && ! array_intersect(['PURCHASE_REQUEST', 'RESERVATION_REQUEST'], array_column($intents, 'code')) && ! in_array('VARIANT_INQUIRY', array_column($intents, 'code'), true)) {
             $intents[] = ['code' => 'VARIANT_INQUIRY', 'score' => null, 'origin' => 'rules', 'evidenceSpans' => array_values(array_map(fn (array $entity): array => $entity['sourceSpan'], array_filter($entities, fn (array $entity): bool => $entity['type'] === 'SIZE')))];
         }
         foreach ($this->ruleSpans('/\b(contra entrega|contraentrega)\b/u', $normalized['tokens']) as $span) {
@@ -143,16 +143,16 @@ class CommercialInterpreter
             $start = mb_strlen(substr($text, 0, $offset));
             $entities[] = $this->entity('CURRENCY_AMOUNT', ['source' => $source, 'span' => [$start, $start + mb_strlen($source)]], ['amount' => str_replace(',', '.', $money[1][$index][0]), 'currency' => preg_match('/S\s*\/|\b(?:PEN|sol(?:es)?)\b/iu', $source) ? 'PEN' : 'USD'], 'positive');
         }
-        if ($hadNegation && ! $positivePurchase) {
+        if ($classifyIntents && $hadNegation && ! $positivePurchase) {
             $intents = array_values(array_filter($intents, fn (array $intent): bool => ! in_array($intent['code'], ['PURCHASE_REQUEST', 'PURCHASE_INTEREST'], true)));
         }
-        if ($hadNegation && $positivePurchase) {
+        if ($classifyIntents && $hadNegation && $positivePurchase) {
             $intents[] = ['code' => 'PRODUCT_PREFERENCE', 'score' => null, 'origin' => 'rules', 'evidenceSpans' => []];
         }
         if ($intents === []) {
             $intents[] = ['code' => 'UNKNOWN', 'score' => null, 'origin' => 'rules', 'evidenceSpans' => []];
         }
-        if (preg_match('/\b(no|nunca) (?:(?:he|hemos|esta) )?(pague|pagado|deposite|transferi|yapee)\b/u', $search)) {
+        if ($classifyIntents && preg_match('/\b(no|nunca) (?:(?:he|hemos|esta) )?(pague|pagado|deposite|transferi|yapee)\b/u', $search)) {
             $intents = array_values(array_filter($intents, fn (array $intent): bool => $intent['code'] !== 'PAYMENT_CLAIM'));
             if ($intents === []) {
                 $intents[] = ['code' => 'UNKNOWN', 'score' => null, 'origin' => 'rules', 'evidenceSpans' => []];

@@ -2,7 +2,21 @@
 
 return [
     'analysis_enabled' => (bool) env('COMMERCIAL_ANALYSIS_ENABLED', false),
-    'analyzer_version' => 'rules-v2.4',
+    'decision_provider' => env('COMMERCIAL_DECISION_PROVIDER', 'jev'),
+    'analyzer_version' => env('COMMERCIAL_DECISION_PROVIDER', 'jev') === 'jev' ? 'jev-v1' : 'rules-v2.4',
+    'jev' => [
+        'url' => env('COMMERCIAL_JEV_URL', 'http://127.0.0.1:8090/v1/systemone'),
+        'model' => env('COMMERCIAL_JEV_MODEL', 'multilingual'),
+        'token' => env('COMMERCIAL_JEV_API_KEY'),
+        'timeout_seconds' => (int) env('COMMERCIAL_JEV_TIMEOUT_SECONDS', 10),
+        'gate_threshold' => (float) env('COMMERCIAL_JEV_GATE_THRESHOLD', 0.65),
+        'intent_threshold' => (float) env('COMMERCIAL_JEV_INTENT_THRESHOLD', 0.60),
+        'minimum_margin' => (float) env('COMMERCIAL_JEV_MINIMUM_MARGIN', 0.15),
+        'context_seconds' => 90,
+        'same_author_limit' => 5,
+        'nearby_limit' => 8,
+        'context_comment_chars' => 160,
+    ],
     'taxonomy_version' => 'commercial-v1',
     'lexicon_version' => env('COMMERCIAL_LEXICON_VERSION', 'es-PE-v3'),
     'llm_mode' => env('COMMERCIAL_LLM_MODE', 'off'),

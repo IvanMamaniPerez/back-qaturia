@@ -29,8 +29,9 @@ class CommercialAnalysisController extends Controller
     public function summary(Request $request, string $session, LiveAccessService $access): JsonResponse
     {
         $session = $access->session($request->user(), $session);
-        $analyses = CommercialAnalysis::where('business_id', $request->user()->team_id)->where('live_session_id', $session->id)->where('active', true);
+        $analyses = CommercialAnalysis::where('business_id', $request->user()->team_id)->where('live_session_id', $session->id)->where('active', true)->when(config('commercial.decision_provider') === 'jev', fn ($query) => $query->where('analyzer_version', config('commercial.analyzer_version')));
         $signals = DB::table('commercial_demand_signals')->where('business_id', $request->user()->team_id)->where('live_session_id', $session->id)
+            ->when(config('commercial.decision_provider') === 'jev', fn ($query) => $query->whereIn('analysis_id', (clone $analyses)->select('id')))
             ->whereNotIn('live_event_id', DB::table('live_comment_states')->whereNotNull('deleted_at')->select('live_event_id'))
             ->selectRaw('signal_key, polarity, count(*) as comments, count(distinct author_key) as authors')->groupBy('signal_key', 'polarity')->orderBy('signal_key')->get();
 

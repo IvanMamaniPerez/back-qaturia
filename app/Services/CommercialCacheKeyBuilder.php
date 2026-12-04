@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Arr;
+
 class CommercialCacheKeyBuilder
 {
     /** @param array<string, mixed> $context */
@@ -10,7 +12,8 @@ class CommercialCacheKeyBuilder
         return 'commercial:'.hash_hmac('sha256', json_encode([
             $businessId, $sessionId, 'es-PE', $text, $context, $catalogRevision,
             config('commercial.taxonomy_version'), config('commercial.analyzer_version'), config('commercial.lexicon_version'),
-            config('commercial.business_overrides.'.$businessId, []), 1,
+            config('commercial.business_overrides.'.$businessId, []), config('commercial.decision_provider'),
+            config('commercial.decision_provider') === 'jev' ? Arr::except(config('commercial.jev'), ['token']) : null, 2,
         ], JSON_THROW_ON_ERROR), config('app.key'));
     }
 }

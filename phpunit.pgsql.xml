@@ -22,6 +22,7 @@
         </include>
     </source>
     <php>
+        <env name="COMMERCIAL_DECISION_PROVIDER" value="rules" force="true"/>
         <server name="LARAVEL_CRM_TEAMS" value="false" force="true"/>
         <server name="APP_ENV" value="testing" force="true"/>
         <server name="APP_MAINTENANCE_DRIVER" value="file" force="true"/>
