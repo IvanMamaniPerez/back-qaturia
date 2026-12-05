@@ -720,7 +720,13 @@
                             "GREETING",
                             "SOCIAL_INTERACTION",
                             "SPAM",
-                            "UNKNOWN"
+                            "UNKNOWN",
+                            "PRICE_OBJECTION",
+                            "SHIPPING_OBJECTION",
+                            "PAYMENT_OBJECTION",
+                            "TRUST_OBJECTION",
+                            "AVAILABILITY_OBJECTION",
+                            "PRODUCT_OBJECTION"
                         ],
                         "type": "string"
                     },
@@ -763,9 +769,41 @@
                             "RECOMMEND",
                             "DRAFT_RESPONSE",
                             "REQUIRE_APPROVAL",
-                            "ABSTAIN"
+                            "ABSTAIN",
+                            "ADDRESS_COMPLAINT",
+                            "VERIFY_PAYMENT_CLAIM",
+                            "RECOVER_PURCHASE_INTEREST",
+                            "OFFER_ALTERNATIVES",
+                            "CLOSE_SALES",
+                            "EXPLAIN_RESERVATION",
+                            "EXPLAIN_PAYMENT_PROCESS",
+                            "REVIEW_UNANSWERED_QUESTIONS",
+                            "SHOW_PRODUCT_AGAIN",
+                            "SHOW_REQUESTED_VARIANT",
+                            "COMPARE_PRODUCTS",
+                            "DEMONSTRATE_PRODUCT",
+                            "PROMOTE_INTERESTED_PRODUCT",
+                            "EXPLAIN_AVAILABILITY",
+                            "EXPLAIN_PRICE",
+                            "EXPLAIN_PROMOTION",
+                            "SHOW_PRODUCT_DETAILS",
+                            "EXPLAIN_SHIPPING"
                         ],
                         "type": "string"
+                    },
+                    "actionCategory": {
+                        "enum": [
+                            "CLOSE_SALES",
+                            "RESOLVE_OBJECTIONS",
+                            "GUIDE_PRESENTATION",
+                            "DETECT_DEMAND",
+                            "ASSIST_BUYERS",
+                            null
+                        ],
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "analyzerVersion": {
                         "type": "string"
@@ -788,6 +826,22 @@
                     },
                     "evidence": {
                         "$ref": "#/components/schemas/CommercialEvidenceDecision"
+                    },
+                    "intentStage": {
+                        "enum": [
+                            "EXPLORING",
+                            "INTERESTED",
+                            "READY_TO_BUY",
+                            "PAYMENT_INQUIRY",
+                            "PAYMENT_REPORTED",
+                            "BLOCKED",
+                            "DECLINED",
+                            null
+                        ],
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "intents": {
                         "items": {
@@ -824,6 +878,20 @@
                     },
                     "normalizedText": {
                         "type": "string"
+                    },
+                    "objectionCodes": {
+                        "items": {
+                            "enum": [
+                                "PRICE_OBJECTION",
+                                "SHIPPING_OBJECTION",
+                                "PAYMENT_OBJECTION",
+                                "TRUST_OBJECTION",
+                                "AVAILABILITY_OBJECTION",
+                                "PRODUCT_OBJECTION"
+                            ],
+                            "type": "string"
+                        },
+                        "type": "array"
                     },
                     "productReferences": {
                         "items": {
@@ -5868,6 +5936,33 @@
                 "title": "StoreCommercialEvidenceResultRequest",
                 "type": "object"
             },
+            "StoreCommercialRecommendationDecisionRequest": {
+                "properties": {
+                    "decision": {
+                        "enum": [
+                            "attended",
+                            "snoozed",
+                            "dismissed"
+                        ],
+                        "type": "string"
+                    },
+                    "evidenceVersion": {
+                        "pattern": "^[a-f0-9]{64}$",
+                        "type": "string"
+                    },
+                    "idempotencyKey": {
+                        "format": "uuid",
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "idempotencyKey",
+                    "evidenceVersion",
+                    "decision"
+                ],
+                "title": "StoreCommercialRecommendationDecisionRequest",
+                "type": "object"
+            },
             "StoreDealRequest": {
                 "properties": {
                     "amount": {
@@ -6992,11 +7087,17 @@
                                 "GREETING",
                                 "SOCIAL_INTERACTION",
                                 "SPAM",
-                                "UNKNOWN"
+                                "UNKNOWN",
+                                "PRICE_OBJECTION",
+                                "SHIPPING_OBJECTION",
+                                "PAYMENT_OBJECTION",
+                                "TRUST_OBJECTION",
+                                "AVAILABILITY_OBJECTION",
+                                "PRODUCT_OBJECTION"
                             ],
                             "type": "string"
                         },
-                        "maxItems": 23,
+                        "maxItems": 29,
                         "minItems": 1,
                         "type": "array",
                         "uniqueItems": true
@@ -10574,6 +10675,813 @@
                     }
                 ],
                 "summary": "Private bytes; authorization and session membership are checked on every read",
+                "tags": [
+                    "LIVE Commercial"
+                ]
+            },
+            "servers": [
+                {
+                    "url": "/"
+                }
+            ]
+        },
+        "/api/v1/live/sessions/{session}/commercial/recommendations": {
+            "get": {
+                "operationId": "live.v1.commercial.recommendations.index.get",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "session",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "header",
+                        "name": "Accept",
+                        "schema": {
+                            "enum": [
+                                "application/json"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Optional assertion only; must match the authenticated business.",
+                        "in": "header",
+                        "name": "X-Team-ID",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "canDecide": {
+                                            "type": "boolean"
+                                        },
+                                        "demand": {
+                                            "items": {
+                                                "properties": {
+                                                    "authors": {
+                                                        "type": "integer"
+                                                    },
+                                                    "comments": {
+                                                        "type": "integer"
+                                                    },
+                                                    "intentCodes": {
+                                                        "items": {
+                                                            "enum": [
+                                                                "PRICE_INQUIRY",
+                                                                "AVAILABILITY_INQUIRY",
+                                                                "VARIANT_INQUIRY",
+                                                                "PRODUCT_DETAILS",
+                                                                "SHIPPING_INQUIRY",
+                                                                "PAYMENT_METHOD_INQUIRY",
+                                                                "PROMOTION_INQUIRY",
+                                                                "PURCHASE_INTEREST",
+                                                                "PURCHASE_REQUEST",
+                                                                "RESERVATION_REQUEST",
+                                                                "PAYMENT_CLAIM",
+                                                                "ORDER_STATUS_INQUIRY",
+                                                                "COMPLAINT",
+                                                                "HUMAN_ASSISTANCE",
+                                                                "SHOW_PRODUCT",
+                                                                "SHOW_AGAIN",
+                                                                "PRODUCT_COMPARISON",
+                                                                "PRODUCT_PREFERENCE",
+                                                                "PRODUCT_REJECTION",
+                                                                "GREETING",
+                                                                "SOCIAL_INTERACTION",
+                                                                "SPAM",
+                                                                "UNKNOWN",
+                                                                "PRICE_OBJECTION",
+                                                                "SHIPPING_OBJECTION",
+                                                                "PAYMENT_OBJECTION",
+                                                                "TRUST_OBJECTION",
+                                                                "AVAILABILITY_OBJECTION",
+                                                                "PRODUCT_OBJECTION"
+                                                            ],
+                                                            "type": "string"
+                                                        },
+                                                        "type": "array"
+                                                    },
+                                                    "product": {
+                                                        "anyOf": [
+                                                            {
+                                                                "properties": {
+                                                                    "productId": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "productName": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "variationId": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "variationName": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "productId",
+                                                                    "variationId",
+                                                                    "productName",
+                                                                    "variationName"
+                                                                ],
+                                                                "type": "object"
+                                                            },
+                                                            {
+                                                                "type": "null"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "productAssociation": {
+                                                        "enum": [
+                                                            "unresolved_or_not_applicable",
+                                                            "confirmed_catalog_reference"
+                                                        ],
+                                                        "type": "string"
+                                                    },
+                                                    "purchaseIntentAuthors": {
+                                                        "type": "integer"
+                                                    },
+                                                    "requestedAttributes": {
+                                                        "items": {
+                                                            "properties": {
+                                                                "type": {
+                                                                    "enum": [
+                                                                        "PRODUCT_CATEGORY",
+                                                                        "COLOR",
+                                                                        "SIZE"
+                                                                    ],
+                                                                    "type": "string"
+                                                                },
+                                                                "value": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "type",
+                                                                "value"
+                                                            ],
+                                                            "type": "object"
+                                                        },
+                                                        "type": "array"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "product",
+                                                    "requestedAttributes",
+                                                    "productAssociation",
+                                                    "comments",
+                                                    "authors",
+                                                    "purchaseIntentAuthors",
+                                                    "intentCodes"
+                                                ],
+                                                "type": "object"
+                                            },
+                                            "type": "array"
+                                        },
+                                        "generatedAt": {
+                                            "format": "date-time",
+                                            "type": "string"
+                                        },
+                                        "observedComments": {
+                                            "type": "integer"
+                                        },
+                                        "opportunityCount": {
+                                            "type": "integer"
+                                        },
+                                        "recommendations": {
+                                            "items": {
+                                                "properties": {
+                                                    "action": {
+                                                        "enum": [
+                                                            "ADDRESS_COMPLAINT",
+                                                            "VERIFY_PAYMENT_CLAIM",
+                                                            "RECOVER_PURCHASE_INTEREST",
+                                                            "OFFER_ALTERNATIVES",
+                                                            "CLOSE_SALES",
+                                                            "EXPLAIN_RESERVATION",
+                                                            "EXPLAIN_PAYMENT_PROCESS",
+                                                            "REVIEW_UNANSWERED_QUESTIONS",
+                                                            "SHOW_PRODUCT_AGAIN",
+                                                            "SHOW_REQUESTED_VARIANT",
+                                                            "COMPARE_PRODUCTS",
+                                                            "DEMONSTRATE_PRODUCT",
+                                                            "PROMOTE_INTERESTED_PRODUCT",
+                                                            "EXPLAIN_AVAILABILITY",
+                                                            "EXPLAIN_PRICE",
+                                                            "EXPLAIN_PROMOTION",
+                                                            "SHOW_PRODUCT_DETAILS",
+                                                            "EXPLAIN_SHIPPING",
+                                                            "EXPLAIN_PURCHASE_PROCESS",
+                                                            "EXPLAIN_DETAILS"
+                                                        ],
+                                                        "type": "string"
+                                                    },
+                                                    "advancedAuthors": {
+                                                        "type": "integer"
+                                                    },
+                                                    "authors": {
+                                                        "type": "integer"
+                                                    },
+                                                    "category": {
+                                                        "enum": [
+                                                            "CLOSE_SALES",
+                                                            "RESOLVE_OBJECTIONS",
+                                                            "GUIDE_PRESENTATION",
+                                                            "DETECT_DEMAND",
+                                                            "ASSIST_BUYERS"
+                                                        ],
+                                                        "type": "string"
+                                                    },
+                                                    "comments": {
+                                                        "type": "integer"
+                                                    },
+                                                    "evidenceVersion": {
+                                                        "type": "string"
+                                                    },
+                                                    "firstObservedAt": {
+                                                        "format": "date-time",
+                                                        "type": "string"
+                                                    },
+                                                    "intentCodes": {
+                                                        "items": {
+                                                            "enum": [
+                                                                "PRICE_INQUIRY",
+                                                                "AVAILABILITY_INQUIRY",
+                                                                "VARIANT_INQUIRY",
+                                                                "PRODUCT_DETAILS",
+                                                                "SHIPPING_INQUIRY",
+                                                                "PAYMENT_METHOD_INQUIRY",
+                                                                "PROMOTION_INQUIRY",
+                                                                "PURCHASE_INTEREST",
+                                                                "PURCHASE_REQUEST",
+                                                                "RESERVATION_REQUEST",
+                                                                "PAYMENT_CLAIM",
+                                                                "ORDER_STATUS_INQUIRY",
+                                                                "COMPLAINT",
+                                                                "HUMAN_ASSISTANCE",
+                                                                "SHOW_PRODUCT",
+                                                                "SHOW_AGAIN",
+                                                                "PRODUCT_COMPARISON",
+                                                                "PRODUCT_PREFERENCE",
+                                                                "PRODUCT_REJECTION",
+                                                                "GREETING",
+                                                                "SOCIAL_INTERACTION",
+                                                                "SPAM",
+                                                                "UNKNOWN",
+                                                                "PRICE_OBJECTION",
+                                                                "SHIPPING_OBJECTION",
+                                                                "PAYMENT_OBJECTION",
+                                                                "TRUST_OBJECTION",
+                                                                "AVAILABILITY_OBJECTION",
+                                                                "PRODUCT_OBJECTION"
+                                                            ],
+                                                            "type": "string"
+                                                        },
+                                                        "type": "array"
+                                                    },
+                                                    "intentStages": {
+                                                        "items": {
+                                                            "properties": {
+                                                                "authors": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "stage": {
+                                                                    "enum": [
+                                                                        "EXPLORING",
+                                                                        "INTERESTED",
+                                                                        "READY_TO_BUY",
+                                                                        "PAYMENT_INQUIRY",
+                                                                        "PAYMENT_REPORTED",
+                                                                        "BLOCKED",
+                                                                        "DECLINED"
+                                                                    ],
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "stage",
+                                                                "authors"
+                                                            ],
+                                                            "type": "object"
+                                                        },
+                                                        "type": "array"
+                                                    },
+                                                    "key": {
+                                                        "type": "string"
+                                                    },
+                                                    "lastObservedAt": {
+                                                        "format": "date-time",
+                                                        "type": "string"
+                                                    },
+                                                    "nextStep": {
+                                                        "type": "string"
+                                                    },
+                                                    "objectionCodes": {
+                                                        "items": {
+                                                            "enum": [
+                                                                "PRICE_OBJECTION",
+                                                                "SHIPPING_OBJECTION",
+                                                                "PAYMENT_OBJECTION",
+                                                                "TRUST_OBJECTION",
+                                                                "AVAILABILITY_OBJECTION",
+                                                                "PRODUCT_OBJECTION"
+                                                            ],
+                                                            "type": "string"
+                                                        },
+                                                        "type": "array"
+                                                    },
+                                                    "priority": {
+                                                        "type": "integer"
+                                                    },
+                                                    "priorityScore": {
+                                                        "type": "integer"
+                                                    },
+                                                    "product": {
+                                                        "anyOf": [
+                                                            {
+                                                                "properties": {
+                                                                    "productId": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "productName": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "variationId": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "variationName": {
+                                                                        "type": [
+                                                                            "string",
+                                                                            "null"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "productId",
+                                                                    "variationId",
+                                                                    "productName",
+                                                                    "variationName"
+                                                                ],
+                                                                "type": "object"
+                                                            },
+                                                            {
+                                                                "type": "null"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "productAssociation": {
+                                                        "enum": [
+                                                            "unresolved_or_not_applicable",
+                                                            "confirmed_catalog_reference"
+                                                        ],
+                                                        "type": "string"
+                                                    },
+                                                    "reason": {
+                                                        "type": "string"
+                                                    },
+                                                    "requestedAttributes": {
+                                                        "items": {
+                                                            "properties": {
+                                                                "type": {
+                                                                    "enum": [
+                                                                        "PRODUCT_CATEGORY",
+                                                                        "COLOR",
+                                                                        "SIZE"
+                                                                    ],
+                                                                    "type": "string"
+                                                                },
+                                                                "value": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "type",
+                                                                "value"
+                                                            ],
+                                                            "type": "object"
+                                                        },
+                                                        "type": "array"
+                                                    },
+                                                    "stageTransitions": {
+                                                        "items": {
+                                                            "properties": {
+                                                                "authors": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "from": {
+                                                                    "enum": [
+                                                                        "EXPLORING",
+                                                                        "INTERESTED",
+                                                                        "READY_TO_BUY",
+                                                                        "PAYMENT_INQUIRY",
+                                                                        "PAYMENT_REPORTED",
+                                                                        "BLOCKED",
+                                                                        "DECLINED"
+                                                                    ],
+                                                                    "type": "string"
+                                                                },
+                                                                "to": {
+                                                                    "enum": [
+                                                                        "EXPLORING",
+                                                                        "INTERESTED",
+                                                                        "READY_TO_BUY",
+                                                                        "PAYMENT_INQUIRY",
+                                                                        "PAYMENT_REPORTED",
+                                                                        "BLOCKED",
+                                                                        "DECLINED"
+                                                                    ],
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "from",
+                                                                "to",
+                                                                "authors"
+                                                            ],
+                                                            "type": "object"
+                                                        },
+                                                        "type": "array"
+                                                    },
+                                                    "title": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "key",
+                                                    "evidenceVersion",
+                                                    "action",
+                                                    "title",
+                                                    "category",
+                                                    "reason",
+                                                    "nextStep",
+                                                    "priority",
+                                                    "priorityScore",
+                                                    "requestedAttributes",
+                                                    "objectionCodes",
+                                                    "intentStages",
+                                                    "advancedAuthors",
+                                                    "stageTransitions",
+                                                    "product",
+                                                    "productAssociation",
+                                                    "comments",
+                                                    "authors",
+                                                    "intentCodes",
+                                                    "firstObservedAt",
+                                                    "lastObservedAt"
+                                                ],
+                                                "type": "object"
+                                            },
+                                            "type": "array"
+                                        },
+                                        "semantics": {
+                                            "enum": [
+                                                "comment_signals_not_sales"
+                                            ],
+                                            "type": "string"
+                                        },
+                                        "status": {
+                                            "enum": [
+                                                "ready",
+                                                "disabled",
+                                                "inactive",
+                                                "insufficient_coverage"
+                                            ],
+                                            "type": "string"
+                                        },
+                                        "windowEnd": {
+                                            "format": "date-time",
+                                            "type": "string"
+                                        },
+                                        "windowStart": {
+                                            "format": "date-time",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "generatedAt",
+                                        "windowStart",
+                                        "windowEnd",
+                                        "observedComments",
+                                        "opportunityCount",
+                                        "recommendations",
+                                        "demand",
+                                        "semantics",
+                                        "canDecide"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "description": "Missing, expired or revoked authentication."
+                    },
+                    "403": {
+                        "description": "LIVE permission or business assertion denied."
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Resource hidden outside the authorized business, session or device."
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Closed request, generation, revision or idempotency conflict."
+                    },
+                    "413": {
+                        "description": "Payload byte limit exceeded."
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Validation failed. Arbitrary image bytes, URLs and local paths are forbidden."
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "description": "Error overview.",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Too many requests"
+                    }
+                },
+                "security": [
+                    {
+                        "http": []
+                    },
+                    {
+                        "frontendSession": []
+                    }
+                ],
+                "summary": "Recent observed demand and at most three actionable recommendations",
+                "tags": [
+                    "LIVE Commercial"
+                ]
+            },
+            "servers": [
+                {
+                    "url": "/"
+                }
+            ]
+        },
+        "/api/v1/live/sessions/{session}/commercial/recommendations/{recommendation}/decisions": {
+            "post": {
+                "operationId": "live.v1.commercial.recommendations.decisions.store.post",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "session",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "recommendation",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "header",
+                        "name": "Accept",
+                        "schema": {
+                            "enum": [
+                                "application/json"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Optional assertion only; must match the authenticated business.",
+                        "in": "header",
+                        "name": "X-Team-ID",
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreCommercialRecommendationDecisionRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "decidedAt": {
+                                                    "format": "date-time",
+                                                    "type": "string"
+                                                },
+                                                "decision": {
+                                                    "enum": [
+                                                        "attended",
+                                                        "snoozed",
+                                                        "dismissed"
+                                                    ],
+                                                    "type": "string"
+                                                },
+                                                "evidenceVersion": {
+                                                    "type": "string"
+                                                },
+                                                "id": {
+                                                    "format": "uuid",
+                                                    "type": "string"
+                                                },
+                                                "key": {
+                                                    "type": "string"
+                                                },
+                                                "untilAt": {
+                                                    "format": "date-time",
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "key",
+                                                "evidenceVersion",
+                                                "decision",
+                                                "decidedAt",
+                                                "untilAt"
+                                            ],
+                                            "type": "object"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "description": "Missing, expired or revoked authentication."
+                    },
+                    "403": {
+                        "description": "LIVE permission or business assertion denied."
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Resource hidden outside the authorized business, session or device."
+                    },
+                    "409": {
+                        "description": "Session or connector identity conflicts with an existing authorization."
+                    },
+                    "410": {
+                        "description": "LIVE_SESSION_RETIRED: this client identity or replay source cannot be recreated or written."
+                    },
+                    "413": {
+                        "description": "Payload byte limit exceeded."
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Validation failed. Arbitrary image bytes, URLs and local paths are forbidden."
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "description": "Error overview.",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Too many requests"
+                    }
+                },
+                "security": [
+                    {
+                        "http": []
+                    },
+                    {
+                        "frontendSession": []
+                    }
+                ],
+                "summary": "Record a presenter decision; does not send a message, reserve or create an order",
                 "tags": [
                     "LIVE Commercial"
                 ]

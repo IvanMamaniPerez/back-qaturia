@@ -14,6 +14,7 @@ class CommercialAnalysisService
 {
     public function __construct(
         private CommercialInterpreter $interpreter,
+        private CommercialJevInterpreter $jev,
         private CommercialCatalogSearch $catalog,
         private CommercialContextService $context,
         private CommercialEvidenceService $evidence,
@@ -53,10 +54,11 @@ class CommercialAnalysisService
         }, 3);
     }
 
-    /** @return array<string, mixed> */
-    public function evaluate(string $text, ?string $businessId = null): array
+    /** @param array<string, mixed> $context
+     * @return array<string, mixed> */
+    public function evaluate(string $text, ?string $businessId = null, array $context = []): array
     {
-        $interpretation = $this->interpret($text, $businessId);
+        $interpretation = $this->interpret($text, $businessId, $context);
         $interpretation['llm'] = $this->escalation->decide($interpretation);
         $interpretation['evidence'] = $this->evidencePolicy->decide($interpretation);
 
@@ -70,59 +72,62 @@ class CommercialAnalysisService
         }
         $start = hrtime(true);
         try {
-            DB::transaction(function () use ($businessId, $analysisId, $start): void {
-                $candidate = CommercialAnalysis::where('business_id', $businessId)->whereKey($analysisId)->first();
-                if (! $candidate) {
-                    return;
-                }
-                $session = LiveSession::where('business_id', $businessId)->whereKey($candidate->live_session_id)->lockForUpdate()->first();
+            $candidate = CommercialAnalysis::where('business_id', $businessId)->whereKey($analysisId)->first();
+            if (! $candidate || $candidate->status === 'completed') {
+                return;
+            }
+            if ($candidate->analyzer_version !== config('commercial.analyzer_version')) {
+                throw new \LogicException('ANALYZER_VERSION_MISMATCH');
+            }
+            $session = LiveSession::where('business_id', $businessId)->whereKey($candidate->live_session_id)->first();
+            if (! $session || $this->identities->retired($session)) {
+                return;
+            }
+            $event = LiveEvent::where('business_id', $businessId)->where('live_session_id', $candidate->live_session_id)->findOrFail($candidate->live_event_id);
+            if ($event->event_type !== 'live.comment.received.v1') {
+                throw new \LogicException('NOT_A_LIVE_COMMENT');
+            }
+            $context = $this->context->forEvent($event);
+            $text = $event->payload['text'];
+            $revision = $this->catalog->revision($businessId);
+            $cacheKey = $this->cacheKeys->build($businessId, $text, $context, $revision, $session->id);
+            $interpretation = null;
+            try {
+                $interpretation = Cache::get($cacheKey);
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+            $hit = is_array($interpretation) && $this->catalog->referencesAreCurrent($businessId, $interpretation['productReferences']);
+            // The remote decision must never hold the live-session database lock.
+            if (! $hit) {
+                $interpretation = $this->interpret($text, $businessId, $context);
+            }
+            DB::transaction(function () use ($businessId, $analysisId, $start, $event, $context, $revision, $cacheKey, $hit, $interpretation): void {
+                $session = LiveSession::where('business_id', $businessId)->whereKey($event->live_session_id)->lockForUpdate()->first();
                 if (! $session || $this->identities->retired($session)) {
                     return;
                 }
                 $analysis = CommercialAnalysis::where('business_id', $businessId)->whereKey($analysisId)->lockForUpdate()->first();
-                if (! $analysis) {
+                if (! $analysis || $analysis->status === 'completed') {
                     return;
                 }
-                if ($analysis->status === 'completed') {
-                    return;
+                if ($revision !== $this->catalog->revision($businessId)) {
+                    throw new \RuntimeException('CATALOG_CHANGED_DURING_ANALYSIS');
                 }
-                $event = LiveEvent::where('business_id', $businessId)->where('live_session_id', $analysis->live_session_id)->findOrFail($analysis->live_event_id);
-                if ($event->event_type !== 'live.comment.received.v1') {
-                    throw new \LogicException('NOT_A_LIVE_COMMENT');
-                }
-                $analysis->update(['status' => 'processing', 'failure_code' => null]);
-                $context = $this->context->forEvent($event);
-                $text = $event->payload['text'];
-                $revision = $this->catalog->revision($businessId);
-                $cacheKey = $this->cacheKeys->build($businessId, $text, $context, $revision, $session->id);
-                $analysis->update(['cache_key' => $cacheKey]);
-                $compute = fn (): array => $this->interpret($text, $businessId, $context);
-                $hit = false;
-                try {
-                    $interpretation = Cache::get($cacheKey);
-                    $hit = is_array($interpretation);
-                    if ($hit && ! $this->catalog->referencesAreCurrent($businessId, $interpretation['productReferences'])) {
-                        $hit = false;
-                    }
-                    if (! $hit) {
-                        $interpretation = $compute();
-                        $cached = $interpretation;
-                        DB::afterCommit(function () use ($session, $cacheKey, $cached): void {
-                            try {
-                                DB::transaction(function () use ($session, $cacheKey, $cached): void {
-                                    $active = LiveSession::whereKey($session->id)->lockForUpdate()->first();
-                                    if ($active && ! $this->identities->retired($active)) {
-                                        Cache::put($cacheKey, $cached, config('commercial.cache_ttl_seconds'));
-                                    }
-                                });
-                            } catch (Throwable $exception) {
-                                report($exception);
-                            }
-                        });
-                    }
-                } catch (Throwable $exception) {
-                    report($exception);
-                    $interpretation = $compute();
+                $analysis->update(['status' => 'processing', 'failure_code' => null, 'cache_key' => $cacheKey]);
+                if (! $hit) {
+                    DB::afterCommit(function () use ($session, $cacheKey, $interpretation): void {
+                        try {
+                            DB::transaction(function () use ($session, $cacheKey, $interpretation): void {
+                                $active = LiveSession::whereKey($session->id)->lockForUpdate()->first();
+                                if ($active && ! $this->identities->retired($active)) {
+                                    Cache::put($cacheKey, $interpretation, config('commercial.cache_ttl_seconds'));
+                                }
+                            });
+                        } catch (Throwable $exception) {
+                            report($exception);
+                        }
+                    });
                 }
                 $interpretation['catalogRevision'] = $revision;
                 $interpretation['cacheStatus'] = $hit ? 'cache_hit_exact' : 'cache_miss';
@@ -155,11 +160,21 @@ class CommercialAnalysisService
      * @return array<string, mixed> */
     private function interpret(string $text, ?string $businessId, array $context = []): array
     {
-        $interpretation = $this->interpreter->interpret($text, $businessId);
+        $interpretation = match (config('commercial.decision_provider')) {
+            'jev' => $this->jev->interpret($text, $businessId, $context),
+            'rules' => $this->interpreter->interpret($text, $businessId),
+            default => throw new \LogicException('UNKNOWN_COMMERCIAL_DECISION_PROVIDER'),
+        };
+        $reasons = $interpretation['reasonCodes'];
         if ($businessId !== null) {
             $interpretation = $this->catalog->resolve($businessId, $interpretation);
         }
 
-        return $context === [] ? $interpretation : $this->context->apply($interpretation, $context);
+        $interpretation = $context === [] ? $interpretation : $this->context->apply($interpretation, $context);
+        if (config('commercial.decision_provider') === 'jev') {
+            $interpretation['reasonCodes'] = array_values(array_unique([...$reasons, ...$interpretation['reasonCodes']]));
+        }
+
+        return CommercialActionPolicy::apply($interpretation);
     }
 }

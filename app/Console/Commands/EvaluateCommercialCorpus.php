@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Validator;
 
 class EvaluateCommercialCorpus extends Command
 {
-    protected $signature = 'commercial:evaluate {--text= : Interpret one comment without persistence} {--dataset= : Annotated JSON corpus; defaults to synthetic v1}';
+    protected $signature = 'commercial:evaluate {--text= : Interpret one comment without persistence} {--dataset= : Annotated JSON corpus; defaults to synthetic v1} {--context= : JSON with sameAuthorComments and nearbyComments}';
 
     protected $description = 'Evaluate commercial text without LIVE events, capture commands, messages or quota effects';
 
@@ -17,7 +17,14 @@ class EvaluateCommercialCorpus extends Command
     {
         if ($this->option('text') !== null) {
             Validator::make(['text' => $this->option('text')], ['text' => ['required', 'string', 'max:4000']])->validate();
-            $result = $analyses->evaluate($this->option('text'));
+            $context = $this->option('context') === null ? [] : json_decode($this->option('context'), true, 512, JSON_THROW_ON_ERROR);
+            Validator::make(['context' => $context], [
+                'context' => ['array:sameAuthorComments,nearbyComments'],
+                'context.sameAuthorComments' => ['array', 'max:5'], 'context.nearbyComments' => ['array', 'max:8'],
+                'context.*.*' => ['array:text,seconds_before_target'], 'context.*.*.text' => ['required', 'string', 'max:160'],
+                'context.*.*.seconds_before_target' => ['required', 'numeric', 'min:0', 'max:90'],
+            ])->validate();
+            $result = $analyses->evaluate($this->option('text'), context: $context);
         } else {
             $path = $this->option('dataset') ?: base_path('tests/Fixtures/commercial-v1.json');
             $contents = file_get_contents($path);

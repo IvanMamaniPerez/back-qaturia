@@ -32,6 +32,7 @@ x-app-environment: &app-environment
     REVERB_ALLOWED_ORIGINS: ${REVERB_ALLOWED_ORIGINS:-localhost,127.0.0.1}
     REVERB_SCALING_ENABLED: 'true'
     OCTANE_SERVER: frankenphp
+    COMMERCIAL_JEV_UNIX_SOCKET: ${COMMERCIAL_JEV_DOCKER_SOCKET:-}
 
 x-php-service: &php-service
     image: back-qaturia-app
@@ -45,6 +46,7 @@ x-php-service: &php-service
         - app-vendor:/app/vendor
         - app-storage:/app/storage
         - app-bootstrap-cache:/app/bootstrap/cache
+        - ./storage/app/private/jev:/run/qaturia-jev:ro
 
 services:
     workspace:

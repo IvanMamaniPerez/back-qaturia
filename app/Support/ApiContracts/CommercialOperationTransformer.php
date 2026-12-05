@@ -2,7 +2,10 @@
 
 namespace App\Support\ApiContracts;
 
+use App\Services\CommercialActionPolicy;
+use App\Services\CommercialIntentJourney;
 use App\Services\CommercialInterpreter;
+use App\Services\CommercialOpportunityProjector;
 use Dedoc\Scramble\Contracts\OperationTransformer;
 use Dedoc\Scramble\Support\Generator\Combined\AnyOf;
 use Dedoc\Scramble\Support\Generator\Operation;
@@ -67,10 +70,13 @@ class CommercialOperationTransformer implements OperationTransformer
             'intents' => $this->array($intent), 'entities' => $this->array($entity),
             'productStatus' => $this->enum(CommercialInterpreter::PRODUCT_STATES), 'productReferences' => $this->array($reference),
             'uncertainty' => $this->enum(['uncertain', 'unresolved', 'conflicting'])->nullable(true),
-            'reasonCodes' => $this->array(new StringType), 'action' => $this->enum(['OBSERVE', 'RECOMMEND', 'DRAFT_RESPONSE', 'REQUIRE_APPROVAL', 'ABSTAIN']),
+            'reasonCodes' => $this->array(new StringType), 'action' => $this->enum(['OBSERVE', 'RECOMMEND', 'DRAFT_RESPONSE', 'REQUIRE_APPROVAL', 'ABSTAIN', ...array_keys(CommercialActionPolicy::RULES)]),
+            'actionCategory' => $this->enum(CommercialActionPolicy::CATEGORIES)->nullable(true),
+            'objectionCodes' => $this->array($this->enum(CommercialActionPolicy::OBJECTIONS)),
+            'intentStage' => $this->enum(CommercialIntentJourney::STAGES)->nullable(true),
             'llm' => $this->object(['called' => (new BooleanType)->enum([false]), 'reasonCode' => new StringType]),
             'evidence' => $evidenceDecision, 'catalogRevision' => new StringType, 'cacheStatus' => $this->enum(['cache_hit_exact', 'cache_miss']),
-        ], ['catalogRevision', 'cacheStatus'])));
+        ], ['catalogRevision', 'cacheStatus', 'actionCategory', 'objectionCodes', 'intentStage'])));
         $analysis = $components->addSchema('CommercialAnalysisResource', Schema::fromType($this->object([
             'id' => (new StringType)->format('uuid'), 'liveSessionId' => (new StringType)->format('uuid'),
             'sourceEventId' => (new StringType)->format('uuid'), 'analyzerVersion' => new StringType,
@@ -108,6 +114,12 @@ class CommercialOperationTransformer implements OperationTransformer
             'result' => (new AnyOf)->setItems([$result, new NullType]),
         ])));
         $success = match ($name) {
+            'live.v1.commercial.recommendations.index' => $this->copilotSnapshot(),
+            'live.v1.commercial.recommendations.decisions.store' => $this->object(['data' => $this->object([
+                'id' => (new StringType)->format('uuid'), 'key' => new StringType, 'evidenceVersion' => new StringType,
+                'decision' => $this->enum(['attended', 'snoozed', 'dismissed']),
+                'decidedAt' => (new StringType)->format('date-time'), 'untilAt' => (new StringType)->format('date-time'),
+            ])]),
             'live.v1.commercial.analyses.index' => $this->page($analysis),
             'live.v1.commercial.evidence.index' => $this->page($command),
             'live.v1.commercial.analyses.feedback' => $this->object(['data' => $analysis]),
@@ -136,6 +148,43 @@ class CommercialOperationTransformer implements OperationTransformer
                 $operation->addResponse(Response::make($code)->setDescription($description)->setContent('application/json', Schema::fromType($this->object(['message' => new StringType]))));
             }
         }
+    }
+
+    private function copilotSnapshot(): ObjectType
+    {
+        $product = $this->object([
+            'productId' => new StringType, 'variationId' => (new StringType)->nullable(true),
+            'productName' => new StringType, 'variationName' => (new StringType)->nullable(true),
+        ]);
+        $attributes = $this->array($this->object(['type' => $this->enum(['PRODUCT_CATEGORY', 'COLOR', 'SIZE']), 'value' => new StringType]));
+        $recommendation = $this->object([
+            'key' => new StringType, 'evidenceVersion' => new StringType,
+            'action' => $this->enum([...array_keys(CommercialOpportunityProjector::RULES), 'EXPLAIN_PURCHASE_PROCESS', 'EXPLAIN_DETAILS']), 'title' => new StringType,
+            'category' => $this->enum(CommercialActionPolicy::CATEGORIES), 'reason' => new StringType, 'nextStep' => new StringType,
+            'priority' => new IntegerType, 'priorityScore' => new IntegerType, 'requestedAttributes' => $attributes,
+            'objectionCodes' => $this->array($this->enum(CommercialActionPolicy::OBJECTIONS)),
+            'intentStages' => $this->array($this->object(['stage' => $this->enum(CommercialIntentJourney::STAGES), 'authors' => new IntegerType])),
+            'advancedAuthors' => new IntegerType, 'stageTransitions' => $this->array($this->object(['from' => $this->enum(CommercialIntentJourney::STAGES), 'to' => $this->enum(CommercialIntentJourney::STAGES), 'authors' => new IntegerType])), 'product' => (new AnyOf)->setItems([$product, new NullType]),
+            'productAssociation' => $this->enum(['unresolved_or_not_applicable', 'confirmed_catalog_reference']),
+            'comments' => new IntegerType, 'authors' => new IntegerType,
+            'intentCodes' => $this->array($this->enum(CommercialInterpreter::INTENTS)),
+            'firstObservedAt' => (new StringType)->format('date-time'), 'lastObservedAt' => (new StringType)->format('date-time'),
+        ]);
+
+        return $this->object([
+            'status' => $this->enum(['ready', 'disabled', 'inactive', 'insufficient_coverage']),
+            'generatedAt' => (new StringType)->format('date-time'), 'windowStart' => (new StringType)->format('date-time'),
+            'windowEnd' => (new StringType)->format('date-time'), 'observedComments' => new IntegerType,
+            'opportunityCount' => new IntegerType, 'recommendations' => $this->array($recommendation),
+            'demand' => $this->array($this->object([
+                'product' => (new AnyOf)->setItems([$product, new NullType]),
+                'requestedAttributes' => $attributes,
+                'productAssociation' => $this->enum(['unresolved_or_not_applicable', 'confirmed_catalog_reference']),
+                'comments' => new IntegerType, 'authors' => new IntegerType, 'purchaseIntentAuthors' => new IntegerType,
+                'intentCodes' => $this->array($this->enum(CommercialInterpreter::INTENTS)),
+            ])),
+            'semantics' => $this->enum(['comment_signals_not_sales']), 'canDecide' => new BooleanType,
+        ]);
     }
 
     /** @param array<string, Type> $fields

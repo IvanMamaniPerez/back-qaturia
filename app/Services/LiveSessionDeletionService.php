@@ -102,6 +102,7 @@ class LiveSessionDeletionService
                 DB::table('commercial_evidence_requests')->whereIn('id', $requests)->delete();
                 DB::table('commercial_evidence_images')->whereIn('id', $exclusive)->delete();
                 DB::table('commercial_analysis_feedback')->whereIn('analysis_id', $analysisIds)->delete();
+                DB::table('commercial_recommendation_decisions')->where('business_id', $user->team_id)->whereIn('live_session_id', $ids)->delete();
                 DB::table('commercial_demand_signals')->whereIn('live_session_id', $ids)->delete();
                 DB::table('commercial_analyses')->whereIn('id', $analysisIds)->delete();
                 DB::table('commercial_device_capabilities')->whereIn('live_connector_id', $connectors)->delete();

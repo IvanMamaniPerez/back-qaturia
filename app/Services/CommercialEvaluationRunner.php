@@ -4,7 +4,7 @@ namespace App\Services;
 
 class CommercialEvaluationRunner
 {
-    public function __construct(private CommercialInterpreter $interpreter, private CommercialEvidencePolicy $evidence) {}
+    public function __construct(private CommercialAnalysisService $analyses, private CommercialEvidencePolicy $evidence) {}
 
     /** @param array<string, mixed> $dataset
      * @return array<string, mixed> */
@@ -19,7 +19,7 @@ class CommercialEvaluationRunner
         $abstentions = 0;
         foreach ($dataset['items'] as $item) {
             $start = hrtime(true);
-            $result = $this->interpreter->interpret($item['text']);
+            $result = $this->analyses->evaluate($item['text'], context: $item['context'] ?? []);
             $decision = $this->evidence->decide($result, $item['capability'] ?? null);
             $latencies[] = (hrtime(true) - $start) / 1000000;
             $actual = array_column($result['intents'], 'code');
@@ -43,7 +43,7 @@ class CommercialEvaluationRunner
                 }
             }
             $evidenceFalsePositives += $decision['decision'] === 'evidence_requested' && ($item['evidenceDecision'] ?? null) !== 'evidence_requested' ? 1 : 0;
-            $abstentions += $result['uncertainty'] !== null ? 1 : 0;
+            $abstentions += $result['action'] === 'ABSTAIN' || in_array('UNKNOWN', $actual, true) ? 1 : 0;
             if (array_diff($actual, $item['intents']) || array_diff($item['intents'], $actual) || $result['productStatus'] !== $item['productStatus'] || $decision['decision'] !== $item['evidenceDecision']) {
                 $failures[] = ['id' => $item['id'], 'actualIntents' => $actual, 'productStatus' => $result['productStatus'], 'evidenceDecision' => $decision['decision']];
             }
@@ -66,8 +66,8 @@ class CommercialEvaluationRunner
             'perIntent' => $classes, 'entityValuePolarity' => $this->metrics($entityCounts), 'negationErrors' => $negativeErrors,
             'evidenceFalsePositives' => $evidenceFalsePositives, 'abstentionRate' => $count ? $abstentions / $count : null,
             'latencyMs' => ['p50' => $latencies[(int) floor(max(0, count($latencies) - 1) * .5)] ?? null, 'p95' => $latencies[(int) floor(max(0, count($latencies) - 1) * .95)] ?? null],
-            'llmCalls' => 0, 'transactionalActions' => 0, 'failures' => $failures,
-            'limitations' => ['Synthetic corpus is a regression baseline, not a reviewed pilot holdout.', 'Entity metric compares type/value/polarity; spans are verified independently by tests.', 'No trained model, provider costs, production latency or visual accuracy measured.'],
+            'decisionProvider' => config('commercial.decision_provider'), 'llmCalls' => 0, 'transactionalActions' => 0, 'failures' => $failures,
+            'limitations' => ['Synthetic corpus is a regression baseline, not a reviewed pilot holdout.', 'Entity metric compares type/value/polarity; spans are verified independently by tests.', 'No provider costs, production latency or visual accuracy measured.'],
         ];
     }
 

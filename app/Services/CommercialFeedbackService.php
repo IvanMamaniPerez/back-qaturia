@@ -63,6 +63,7 @@ class CommercialFeedbackService
             $interpretation['reasonCodes'] = ['HUMAN_CORRECTION'];
             $interpretation['uncertainty'] = in_array($interpretation['productStatus'], ['UNRESOLVED', 'SUGGESTED'], true) ? 'unresolved' : null;
             $interpretation['evidence'] = ['decision' => 'evidence_not_needed', 'status' => 'not_needed', 'reasonCode' => 'HUMAN_CORRECTION_NO_CAPTURE', 'policyVersion' => config('commercial.policy_version')];
+            $interpretation = CommercialActionPolicy::apply($interpretation);
             $analysis = CommercialAnalysis::createRevision($event, $source->analyzer_version);
             $analysis->complete($interpretation);
             DB::table('commercial_analysis_feedback')->insert([

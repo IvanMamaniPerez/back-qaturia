@@ -88,6 +88,13 @@ class LiveProjectionService
         if (in_array($observed, ['disconnected', 'error', 'reconnecting'], true)) {
             $observed = 'reconnecting';
         }
+        if (($projection['manualState'] ?? null) === 'stopped'
+            && $session->connectors()->whereNull('revoked_at')->whereIn('observed_state', ['connected', 'tracking'])
+                ->where('state_order', '>', $projection['manualOrder'])->exists()
+            && $session->events()->where('event_id', Str::afterLast($projection['manualOrder'], ':'))
+                ->where('event_type', 'live.ended.v1')->where('source_kind', 'connector')->where('payload->kind', 'manual')->exists()) {
+            $projection['manualState'] = null;
+        }
         $session->status = ($projection['confirmedEnd'] ?? false) ? 'ended_confirmed' : ($projection['manualState'] ?? $observed);
         $session->first_observed_at = $session->first_observed_at?->min($event->observed_at) ?? $event->observed_at;
         $session->last_observed_at = $session->last_observed_at?->max($event->observed_at) ?? $event->observed_at;

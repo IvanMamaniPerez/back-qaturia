@@ -1,5 +1,5 @@
 {
-    "contract_sha256": "fc1779f1bf8d12be9583eda051309c1ccdbc98c724f89002a5dfe05f364069bd",
+    "contract_sha256": "f591a193bab6ba2f00dc6a7a95d8421980d4d8c1953045ff19c7381162e86bd8",
     "operations": [
         {
             "description": "",
@@ -1138,7 +1138,7 @@
             "method": "PATCH",
             "operationId": "live.v1.commercial.analyses.feedback.patch",
             "path": "/api/v1/live/sessions/{session}/commercial/analyses/{analysis}/feedback",
-            "revision": "58cd77b292ea074b45ef844c8d247fed6c00ebeae7d52dbb5f5060aa7409d054",
+            "revision": "0cf6df30254a9866bcce6e8d3c9b2d78059cfdc5b9c560164c255f659279f8fa",
             "status": "inferred",
             "summary": "Append a human revision and reproject demand without issuing captures or transactions",
             "tags": [
@@ -1152,7 +1152,7 @@
             "method": "GET",
             "operationId": "live.v1.commercial.analyses.index.get",
             "path": "/api/v1/live/sessions/{session}/commercial/analyses",
-            "revision": "6baba821d588052bfff5bc1fd3b213dfd2f4c05d146172e07b4f8a39e4341f5e",
+            "revision": "445fe9a68a17debca00f052f7ed4468cc65243172732dc6093fcbb9af4155d9a",
             "status": "inferred",
             "summary": "Incremental analysis changes, including queued and failed states. Ingestion ACK is independent",
             "tags": [
@@ -1271,6 +1271,34 @@
                 "LIVE Commercial"
             ],
             "url_path": "//api/v1/live/sessions/{session}/commercial/evidence-requests/{evidenceRequest}/images"
+        },
+        {
+            "description": "",
+            "limitations": [],
+            "method": "POST",
+            "operationId": "live.v1.commercial.recommendations.decisions.store.post",
+            "path": "/api/v1/live/sessions/{session}/commercial/recommendations/{recommendation}/decisions",
+            "revision": "850bc141099725803f587e62248a6b0343c2988a173754ffde3ed396aa4ba3e7",
+            "status": "inferred",
+            "summary": "Record a presenter decision; does not send a message, reserve or create an order",
+            "tags": [
+                "LIVE Commercial"
+            ],
+            "url_path": "//api/v1/live/sessions/{session}/commercial/recommendations/{recommendation}/decisions"
+        },
+        {
+            "description": "",
+            "limitations": [],
+            "method": "GET",
+            "operationId": "live.v1.commercial.recommendations.index.get",
+            "path": "/api/v1/live/sessions/{session}/commercial/recommendations",
+            "revision": "1510c0279636c438977241b00fa6be8f90f81e980b22d841032fe006b91a848f",
+            "status": "inferred",
+            "summary": "Recent observed demand and at most three actionable recommendations",
+            "tags": [
+                "LIVE Commercial"
+            ],
+            "url_path": "//api/v1/live/sessions/{session}/commercial/recommendations"
         },
         {
             "description": "",

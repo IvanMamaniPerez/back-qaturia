@@ -407,3 +407,41 @@ test('LIVE preserves distinct moderation observations sharing a source reference
         ->assertOk()->assertJsonPath('results.1.status', 'accepted');
     $this->assertDatabaseCount('live_events', 2);
 });
+
+test('LIVE reopens a local collector stop only after a newer connection and keeps the same session', function (bool $newerConnection) {
+    config(['commercial.analysis_enabled' => true]);
+    [$user, $session, $connector] = liveContext();
+    $stop = liveEnvelope($session, $connector, 'live.ended.v1', 'DISCONNECTED', ['kind' => 'manual', 'reason' => 'collector stopped by user']);
+    $stop['sourceKind'] = 'connector';
+    $stop['observedAt'] = '2026-11-18T12:01:00Z';
+    $uri = '/api/v1/live/sessions/'.$session->id;
+    $this->withToken(liveToken($user))->postJson('/api/v1/live/ingest/batches', liveBatch($session, [$stop]))->assertOk()->assertJsonPath('results.0.status', 'accepted');
+    $this->getJson($uri)->assertOk()->assertJsonPath('data.status', 'stopped');
+    $this->getJson($uri.'/commercial/recommendations')->assertOk()->assertJsonPath('status', 'inactive');
+    $connected = liveEnvelope($session, $connector, 'live.connector.status.v1', 'CONNECTED', ['state' => 'connected'], 2);
+    $connected['sourceKind'] = 'connector';
+    $connected['connectionEpoch'] = (string) Str::uuid();
+    $connected['observedAt'] = $newerConnection ? '2026-11-18T12:02:00Z' : '2026-11-18T12:00:00Z';
+    $this->postJson('/api/v1/live/ingest/batches', liveBatch($session, [$connected]))->assertOk()->assertJsonPath('results.0.status', 'accepted');
+    $this->getJson($uri)->assertOk()->assertJsonPath('data.status', $newerConnection ? 'tracking' : 'stopped');
+    $this->getJson($uri.'/commercial/recommendations')->assertOk()->assertJsonPath('status', $newerConnection ? 'ready' : 'inactive');
+    app(LiveProjectionService::class)->rebuild($session->fresh());
+    expect($session->fresh()->status)->toBe($newerConnection ? 'tracking' : 'stopped');
+    $this->assertDatabaseCount('live_sessions', 1);
+})->with([true, false]);
+
+test('LIVE recovers a legacy stopped projection when the active collector sends its next comment', function () {
+    [$user, $session, $connector] = liveContext();
+    $stop = liveEnvelope($session, $connector, 'live.ended.v1', 'DISCONNECTED', ['kind' => 'manual']);
+    $stop['sourceKind'] = 'connector';
+    $connected = liveEnvelope($session, $connector, 'live.connector.status.v1', 'CONNECTED', ['state' => 'connected'], 2);
+    $connected['sourceKind'] = 'connector';
+    $connected['observedAt'] = '2026-11-18T12:01:00Z';
+    $this->withToken(liveToken($user))->postJson('/api/v1/live/ingest/batches', liveBatch($session, [$stop, $connected]))->assertOk();
+    $projection = $session->fresh()->projection;
+    $session->forceFill(['status' => 'stopped', 'projection' => [...$projection, 'manualState' => 'stopped']])->save();
+    $comment = liveEnvelope($session, $connector, sequence: 3);
+    $comment['observedAt'] = '2026-11-18T12:02:00Z';
+    $this->postJson('/api/v1/live/ingest/batches', liveBatch($session, [$comment]))->assertOk()->assertJsonPath('results.0.status', 'accepted');
+    $this->getJson('/api/v1/live/sessions/'.$session->id)->assertOk()->assertJsonPath('data.status', 'tracking');
+});

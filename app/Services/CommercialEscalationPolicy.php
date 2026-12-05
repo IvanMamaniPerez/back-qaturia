@@ -8,6 +8,9 @@ class CommercialEscalationPolicy
      * @return array{called: bool, reasonCode: string} */
     public function decide(array $interpretation): array
     {
+        if (config('commercial.decision_provider') === 'jev') {
+            return ['called' => false, 'reasonCode' => 'JEV_DECISION_NO_LLM'];
+        }
         if (in_array($interpretation['productStatus'], ['EXPLICIT_CONFIRMED', 'CONTEXT_CONFIRMED', 'NOT_APPLICABLE'], true)) {
             return ['called' => false, 'reasonCode' => 'DETERMINISTIC_INTERPRETATION_SUFFICIENT'];
         }

@@ -216,3 +216,27 @@ test('PostgreSQL simultaneous image uploads for overlapping comments store one p
     }
     Queue::assertPushed(InterpretLiveComment::class, 2);
 });
+
+test('PostgreSQL serves recent copilot recommendations and persists an idempotent presenter decision', function () {
+    $connector = LiveConnector::factory()->create();
+    LiveSession::whereKey($connector->live_session_id)->update(['status' => 'tracking']);
+    Product::create(['team_id' => $connector->business_id, 'name' => 'Casaca copilot', 'code' => 'CP-120', 'active' => true]);
+    foreach (['viewer-a', 'viewer-b'] as $author) {
+        $event = LiveEvent::factory()->create([
+            'business_id' => $connector->business_id, 'live_session_id' => $connector->live_session_id, 'live_connector_id' => $connector->id,
+            'payload' => ['text' => 'precio CP-120', 'authorId' => $author, 'authorName' => 'Viewer'],
+        ]);
+        $analysis = app(CommercialAnalysisService::class)->enqueue($event);
+        app(CommercialAnalysisService::class)->process($event->business_id, $analysis->id);
+    }
+    $user = User::findOrFail($connector->user_id);
+    $token = app(ApiTokenSessionService::class)->issue($user, 'PostgreSQL copilot integration')['access_token'];
+    $uri = '/api/v1/live/sessions/'.$connector->live_session_id.'/commercial/recommendations';
+    $candidate = $this->withToken($token)->getJson($uri)->assertOk()->assertJsonCount(1, 'recommendations')
+        ->assertJsonPath('recommendations.0.authors', 2)->assertJsonPath('recommendations.0.product.productName', 'Casaca copilot')->json('recommendations.0');
+    $request = ['decision' => 'attended', 'evidenceVersion' => $candidate['evidenceVersion'], 'idempotencyKey' => (string) Str::uuid()];
+    $receipt = $this->postJson($uri.'/'.$candidate['key'].'/decisions', $request)->assertOk()->json('data.id');
+    $this->postJson($uri.'/'.$candidate['key'].'/decisions', $request)->assertOk()->assertJsonPath('data.id', $receipt);
+    $this->getJson($uri)->assertOk()->assertJsonCount(0, 'recommendations');
+    expect(DB::table('commercial_recommendation_decisions')->where('live_session_id', $connector->live_session_id)->count())->toBe(1);
+});
