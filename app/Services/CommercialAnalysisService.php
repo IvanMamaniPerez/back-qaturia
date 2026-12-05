@@ -175,6 +175,6 @@ class CommercialAnalysisService
             $interpretation['reasonCodes'] = array_values(array_unique([...$reasons, ...$interpretation['reasonCodes']]));
         }
 
-        return $interpretation;
+        return CommercialActionPolicy::apply($interpretation);
     }
 }

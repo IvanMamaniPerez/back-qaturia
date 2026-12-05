@@ -27,6 +27,12 @@ class CommercialJevInterpreter
                 'SHOW_AGAIN' => 'Pide volver a mostrar un producto.',
                 'PRODUCT_PREFERENCE' => 'Expresa preferencia concreta por un producto o variante.',
                 'PRODUCT_REJECTION' => 'Rechaza expresamente un producto o variante.',
+                'PRICE_OBJECTION' => 'El comprador expresa que el precio es demasiado alto o supera su presupuesto, no solo pregunta el precio.',
+                'SHIPPING_OBJECTION' => 'El comprador expresa que el costo, demora o condiciones de envío dificultan comprar, no solo pregunta por el envío.',
+                'PAYMENT_OBJECTION' => 'El comprador no puede usar el medio de pago o expresa una dificultad concreta para pagar.',
+                'TRUST_OBJECTION' => 'El comprador expresa dudas de confianza o seguridad que impiden una compra nueva, no un reclamo de compra pasada.',
+                'AVAILABILITY_OBJECTION' => 'El comprador expresa que la talla, color o disponibilidad faltante le impide comprar.',
+                'PRODUCT_OBJECTION' => 'El comprador expresa una preocupación concreta por calidad, material o ajuste que dificulta comprar, no una simple consulta.',
                 'PAYMENT_CLAIM' => 'Afirma haber pagado; no prueba ni confirma el pago.',
                 'ORDER_STATUS_INQUIRY' => 'Pregunta por el estado de su pedido existente.',
                 'COMPLAINT' => 'Reclama por una compra o atención comercial.',
@@ -80,6 +86,19 @@ class CommercialJevInterpreter
                 'PRODUCT_PREFERENCE' => 'The author prefers a product or variant.',
                 'PRODUCT_REJECTION' => 'The author rejects a product or variant.',
                 'NONE' => 'The author does not express any of these intentions.',
+            ],
+        ],
+        'objection' => [
+            'type' => 'choice',
+            'instructions' => 'Clasifica únicamente una objeción explícita del comentario objetivo. Una consulta neutral, una preferencia o un rechazo sin motivo no son objeciones. Usa NONE si no hay obstáculo comercial explícito.',
+            'criteria' => [
+                'PRICE_OBJECTION' => 'El comprador expresa que el precio es demasiado alto o supera su presupuesto, no solo pregunta el precio.',
+                'SHIPPING_OBJECTION' => 'El comprador expresa que el costo, demora o condiciones de envío dificultan comprar, no solo pregunta por el envío.',
+                'PAYMENT_OBJECTION' => 'El comprador no puede usar el medio de pago o expresa una dificultad concreta para pagar.',
+                'TRUST_OBJECTION' => 'El comprador expresa dudas de confianza o seguridad que impiden una compra nueva, no un reclamo de compra pasada.',
+                'AVAILABILITY_OBJECTION' => 'El comprador expresa que la talla, color o disponibilidad faltante le impide comprar.',
+                'PRODUCT_OBJECTION' => 'El comprador expresa una preocupación concreta por calidad, material o ajuste que dificulta comprar, no una simple consulta.',
+                'NONE' => 'No hay una objeción comercial explícita en el comentario objetivo.',
             ],
         ],
         'support' => [
@@ -161,7 +180,7 @@ class CommercialJevInterpreter
         $codes = $codes ?: ['UNKNOWN'];
         $result = $this->lexical->interpret($text, $businessId, false);
         $accepted = ! in_array($primary, [...$noncommercial, 'UNKNOWN'], true) && $codes !== ['UNKNOWN'];
-        $productRelevant = $accepted && array_intersect($codes, [...array_keys($questions['purchase']['criteria']), ...array_keys($questions['product']['criteria']), ...array_keys($questions['presentation']['criteria']), 'PRICE_INQUIRY', 'PROMOTION_INQUIRY']) !== [];
+        $productRelevant = $accepted && array_intersect($codes, [...array_keys($questions['purchase']['criteria']), ...array_keys($questions['product']['criteria']), ...array_keys($questions['presentation']['criteria']), 'PRICE_INQUIRY', 'PROMOTION_INQUIRY', ...CommercialActionPolicy::OBJECTIONS]) !== [];
         // v1 contract retains rules as the origin of the deterministic mapping policy.
         // analyzerVersion and reasonCodes disclose the semantic provider; no regex decides these codes.
         $result['intents'] = array_map(fn (string $code): array => ['code' => $code, 'score' => null, 'origin' => 'rules', 'evidenceSpans' => []], $codes);
@@ -170,9 +189,8 @@ class CommercialJevInterpreter
         $result['productStatus'] = $productRelevant ? 'UNRESOLVED' : 'NOT_APPLICABLE';
         $result['uncertainty'] = $codes === ['UNKNOWN'] ? 'uncertain' : ($productRelevant ? 'unresolved' : null);
         $result['reasonCodes'] = [$accepted ? 'JEV_INTENT_ACCEPTED' : ($codes === ['UNKNOWN'] ? 'JEV_ABSTAINED' : 'JEV_NONCOMMERCIAL')];
-        $result['action'] = $codes === ['UNKNOWN'] ? 'ABSTAIN' : (array_intersect($codes, ['HUMAN_ASSISTANCE', 'COMPLAINT']) !== [] ? 'REQUIRE_APPROVAL' : ($productRelevant ? 'RECOMMEND' : 'OBSERVE'));
 
-        return $result;
+        return CommercialActionPolicy::apply($result);
     }
 
     private function probability(mixed $value): bool

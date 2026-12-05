@@ -13,7 +13,7 @@ class UpdateCommercialFeedbackRequest extends CommercialRequest
         return [
             'idempotencyKey' => ['required', 'uuid'],
             'reason' => ['required', 'string', 'min:3', 'max:1000'],
-            'intentCodes' => ['sometimes', 'array', 'list', 'min:1', 'max:23'],
+            'intentCodes' => ['sometimes', 'array', 'list', 'min:1', 'max:'.count(CommercialInterpreter::INTENTS)],
             'intentCodes.*' => ['required', 'string', 'distinct', Rule::in(CommercialInterpreter::INTENTS)],
             'productId' => ['sometimes', 'nullable', 'string', 'max:255'],
             'variationId' => ['sometimes', 'nullable', 'string', 'max:255'],

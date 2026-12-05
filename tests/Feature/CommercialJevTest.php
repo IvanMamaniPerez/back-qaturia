@@ -17,7 +17,7 @@ beforeEach(function () {
         'commercial.analysis_enabled' => true,
         'commercial.evidence_enabled' => false,
         'commercial.decision_provider' => 'jev',
-        'commercial.analyzer_version' => 'jev-v2',
+        'commercial.analyzer_version' => 'jev-v3',
     ]);
     Http::preventStrayRequests();
     $this->freezeTime();
@@ -53,7 +53,7 @@ test('semantic abstention prevents keyword matches creating intents, product ref
         ->and($analysis->interpretation['entities'])->toBe([])
         ->and($analysis->interpretation['productReferences'])->toBe([])
         ->and($analysis->interpretation['reasonCodes'])->toContain('JEV_ABSTAINED')
-        ->and($analysis->analyzer_version)->toBe('jev-v2');
+        ->and($analysis->analyzer_version)->toBe('jev-v3');
     $this->assertDatabaseCount('commercial_demand_signals', 0);
     Http::assertSentCount(1);
 })->with(['con cuanto', 'quiero que me saludes', 'ya compré ayer', 'no quiero comprar']);
@@ -104,10 +104,10 @@ test('accepted semantic intent feeds existing copilot while historical rules are
     $connector = LiveConnector::factory()->create();
     LiveSession::whereKey($connector->live_session_id)->update(['status' => 'tracking']);
     Product::create(['team_id' => $connector->business_id, 'name' => 'Casaca negra', 'code' => 'FS-120', 'active' => true]);
-    config(['commercial.decision_provider' => 'rules', 'commercial.analyzer_version' => 'rules-v2.4']);
+    config(['commercial.decision_provider' => 'rules', 'commercial.analyzer_version' => 'rules-v2.5']);
     completeCommercial(jevEvent($connector, 'old-a', 'precio FS-120', 20));
     completeCommercial(jevEvent($connector, 'old-b', 'precio FS-120', 19));
-    config(['commercial.decision_provider' => 'jev', 'commercial.analyzer_version' => 'jev-v2']);
+    config(['commercial.decision_provider' => 'jev', 'commercial.analyzer_version' => 'jev-v3']);
     Http::fake(fn (Request $request) => Http::response(jevResponse($request, 0.92, ['price_payment' => 'PRICE_INQUIRY'])));
     $event = jevEvent($connector, 'new-a', 'precio FS-120', 9);
     completeCommercial($event);

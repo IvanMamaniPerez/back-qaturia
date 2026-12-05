@@ -12,7 +12,7 @@ class CommercialEvidencePolicy
         $codes = array_column($interpretation['intents'], 'code');
         $productEntities = array_filter($interpretation['entities'] ?? [], fn (array $entity): bool => in_array($entity['type'], ['PRODUCT_CODE', 'PRODUCT_CATEGORY', 'PRODUCT_NAME', 'COLOR', 'SIZE', 'ANAPHORIC_REFERENCE'], true)
         );
-        $related = array_intersect($codes, ['PURCHASE_REQUEST', 'RESERVATION_REQUEST', 'PRICE_INQUIRY', 'VARIANT_INQUIRY', 'SHOW_PRODUCT', 'SHOW_AGAIN', 'AVAILABILITY_INQUIRY', 'PRODUCT_DETAILS', 'PURCHASE_INTEREST', 'PRODUCT_COMPARISON', 'PRODUCT_PREFERENCE', 'PRODUCT_REJECTION']) !== []
+        $related = array_intersect($codes, ['PURCHASE_REQUEST', 'RESERVATION_REQUEST', 'PRICE_INQUIRY', 'VARIANT_INQUIRY', 'SHOW_PRODUCT', 'SHOW_AGAIN', 'AVAILABILITY_INQUIRY', 'PRODUCT_DETAILS', 'PURCHASE_INTEREST', 'PRODUCT_COMPARISON', 'PRODUCT_PREFERENCE', 'PRODUCT_REJECTION', 'PRICE_OBJECTION', 'AVAILABILITY_OBJECTION', 'PRODUCT_OBJECTION']) !== []
             || $productEntities !== [] || ($interpretation['productReferences'] ?? []) !== [];
         $useful = $related && ! in_array('SPAM', $codes, true);
         $base = ['decision' => 'evidence_not_needed', 'status' => 'not_needed', 'reasonCode' => 'NO_USEFUL_PRODUCT_EVIDENCE', 'policyVersion' => config('commercial.policy_version')];

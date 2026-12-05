@@ -7,7 +7,7 @@ function copilotRow(string $event, ?string $author, array $intents, string $time
     return ['eventId' => $event, 'analysisId' => 'analysis-'.$event, 'authorKey' => $author, 'observedAt' => $time, 'intents' => $intents, 'product' => $product];
 }
 
-test('groups complementary purchase signals without adding the same author twice', function () {
+test('separates close, payment and reservation actions without counting anonymous authors', function () {
     $projector = new CommercialOpportunityProjector;
     $result = $projector->project('session', [
         copilotRow('1', 'alice', ['PURCHASE_INTEREST', 'PURCHASE_REQUEST']),
@@ -17,10 +17,10 @@ test('groups complementary purchase signals without adding the same author twice
         copilotRow('5', 'alice', ['PRICE_INQUIRY']),
     ], 2);
 
-    expect($result)->toHaveCount(1);
-    expect($result[0]['action'])->toBe('EXPLAIN_PURCHASE_PROCESS');
-    expect($result[0]['authors'])->toBe(2);
-    expect($result[0]['comments'])->toBe(4);
+    expect($result)->toHaveCount(3);
+    expect(array_column($result, 'action'))->toBe(['CLOSE_SALES', 'EXPLAIN_RESERVATION', 'EXPLAIN_PAYMENT_PROCESS']);
+    expect(array_column($result, 'authors'))->toBe([1, 1, 1]);
+    expect(array_column($result, 'comments'))->toBe([1, 1, 1]);
 });
 
 test('does not merge different or ambiguous products into a confirmed group', function () {

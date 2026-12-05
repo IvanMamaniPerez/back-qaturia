@@ -20,14 +20,14 @@ class CommercialCopilotService
         private LiveSessionIdentityService $identities,
     ) {}
 
-    /** @return array{status: string, generatedAt: string, windowStart: string, windowEnd: string, observedComments: int, opportunityCount: int, recommendations: list<Recommendation>, semantics: string} */
+    /** @return array{status: string, generatedAt: string, windowStart: string, windowEnd: string, observedComments: int, opportunityCount: int, recommendations: list<Recommendation>, demand: list<array<string, mixed>>, semantics: string} */
     public function snapshot(LiveSession $session, CarbonImmutable $now): array
     {
         $start = $now->subSeconds((int) config('commercial.copilot.window_seconds'));
         $result = [
             'status' => 'ready', 'generatedAt' => $now->toISOString(),
             'windowStart' => $start->toISOString(), 'windowEnd' => $now->toISOString(),
-            'observedComments' => 0, 'opportunityCount' => 0, 'recommendations' => [],
+            'observedComments' => 0, 'opportunityCount' => 0, 'recommendations' => [], 'demand' => [],
             'semantics' => 'comment_signals_not_sales',
         ];
         if (! config('commercial.analysis_enabled')) {
@@ -51,6 +51,7 @@ class CommercialCopilotService
             ->where('events.event_type', 'live.comment.received.v1')->where('events.source_kind', 'platform')
             ->whereBetween('events.observed_at', [$this->databaseTime($start), $this->databaseTime($now)])
             ->where('events.received_at', '<=', $this->databaseTime($now))
+            ->when(config('commercial.business_overrides.'.$session->business_id.'.bot_author_ids', []) !== [], fn ($query) => $query->whereNotIn('events.payload->authorId', config('commercial.business_overrides.'.$session->business_id.'.bot_author_ids', [])))
             ->whereNotExists(fn ($query) => $query->selectRaw('1')->from('live_comment_states')
                 ->whereColumn('live_comment_states.live_event_id', 'events.id')->whereNotNull('deleted_at'))
             ->select('events.id as event_id', 'events.observed_at', 'analyses.id as analysis_id', 'analyses.interpretation', 'signals.author_key')
@@ -73,7 +74,7 @@ class CommercialCopilotService
             $observations[] = [
                 'eventId' => $row->event_id, 'analysisId' => $row->analysis_id,
                 'authorKey' => $row->author_key, 'observedAt' => CarbonImmutable::parse($row->observed_at, 'UTC')->toISOString(),
-                'intents' => $intents, 'reference' => $reference,
+                'intents' => $intents, 'reference' => $reference, 'attributes' => $this->projector->requestedAttributes($interpretation),
             ];
         }
         $products = $this->catalog->products($session->business_id)->whereIn('external_id', array_unique(array_column($references, 'productId')))->get()->keyBy('external_id');
@@ -92,7 +93,7 @@ class CommercialCopilotService
         }
         unset($observation);
 
-        $candidates = $this->projector->project($session->id, $observations, (int) config('commercial.copilot.minimum_authors'));
+        $candidates = $this->projector->project($session->id, $observations, (int) config('commercial.copilot.minimum_authors'), $now->toISOString());
         // Filter current candidates before the limit; decisions stay durable across devices.
         $latestDecisions = DB::table('commercial_recommendation_decisions')
             ->where('business_id', $session->business_id)->where('live_session_id', $session->id)
@@ -107,7 +108,7 @@ class CommercialCopilotService
                 $now->toISOString(), (int) config('commercial.copilot.minimum_renewed_authors'));
         }));
 
-        return [...$result, 'observedComments' => count($observations), 'opportunityCount' => count($candidates),
+        return [...$result, 'observedComments' => count($observations), 'opportunityCount' => count($candidates), 'demand' => $this->projector->demand($observations),
             'recommendations' => array_map(static function (array $candidate): array {
                 unset($candidate['events']); // Never expose author keys or individual comment contents.
 

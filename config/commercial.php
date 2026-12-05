@@ -3,7 +3,7 @@
 return [
     'analysis_enabled' => (bool) env('COMMERCIAL_ANALYSIS_ENABLED', false),
     'decision_provider' => env('COMMERCIAL_DECISION_PROVIDER', 'jev'),
-    'analyzer_version' => env('COMMERCIAL_DECISION_PROVIDER', 'jev') === 'jev' ? 'jev-v2' : 'rules-v2.4',
+    'analyzer_version' => env('COMMERCIAL_DECISION_PROVIDER', 'jev') === 'jev' ? 'jev-v3' : 'rules-v2.5',
     'jev' => [
         'url' => env('COMMERCIAL_JEV_URL', 'http://127.0.0.1:8090/v1/systemone'),
         'unix_socket' => env('COMMERCIAL_JEV_UNIX_SOCKET'),
@@ -21,7 +21,7 @@ return [
         'nearby_limit' => 8,
         'context_comment_chars' => 160,
     ],
-    'taxonomy_version' => 'commercial-v1',
+    'taxonomy_version' => 'commercial-v2',
     'lexicon_version' => env('COMMERCIAL_LEXICON_VERSION', 'es-PE-v3'),
     'llm_mode' => env('COMMERCIAL_LLM_MODE', 'off'),
     'evidence_enabled' => (bool) env('COMMERCIAL_EVIDENCE_ENABLED', false),
