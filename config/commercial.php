@@ -3,13 +3,17 @@
 return [
     'analysis_enabled' => (bool) env('COMMERCIAL_ANALYSIS_ENABLED', false),
     'decision_provider' => env('COMMERCIAL_DECISION_PROVIDER', 'jev'),
-    'analyzer_version' => env('COMMERCIAL_DECISION_PROVIDER', 'jev') === 'jev' ? 'jev-v1' : 'rules-v2.4',
+    'analyzer_version' => env('COMMERCIAL_DECISION_PROVIDER', 'jev') === 'jev' ? 'jev-v2' : 'rules-v2.4',
     'jev' => [
         'url' => env('COMMERCIAL_JEV_URL', 'http://127.0.0.1:8090/v1/systemone'),
+        'unix_socket' => env('COMMERCIAL_JEV_UNIX_SOCKET'),
         'model' => env('COMMERCIAL_JEV_MODEL', 'multilingual'),
         'token' => env('COMMERCIAL_JEV_API_KEY'),
         'timeout_seconds' => (int) env('COMMERCIAL_JEV_TIMEOUT_SECONDS', 10),
         'gate_threshold' => (float) env('COMMERCIAL_JEV_GATE_THRESHOLD', 0.65),
+        'primary_threshold' => 0.25,
+        'secondary_threshold' => 0.08,
+        'secondary_agreement_threshold' => 0.90,
         'intent_threshold' => (float) env('COMMERCIAL_JEV_INTENT_THRESHOLD', 0.60),
         'minimum_margin' => (float) env('COMMERCIAL_JEV_MINIMUM_MARGIN', 0.15),
         'context_seconds' => 90,

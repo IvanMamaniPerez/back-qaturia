@@ -4,6 +4,7 @@ use App\Models\LiveConnector;
 use App\Models\LiveEvent;
 use App\Models\LiveSession;
 use App\Services\CommercialAnalysisService;
+use App\Services\CommercialEvaluationRunner;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -16,7 +17,7 @@ beforeEach(function () {
         'commercial.analysis_enabled' => true,
         'commercial.evidence_enabled' => false,
         'commercial.decision_provider' => 'jev',
-        'commercial.analyzer_version' => 'jev-v1',
+        'commercial.analyzer_version' => 'jev-v2',
     ]);
     Http::preventStrayRequests();
     $this->freezeTime();
@@ -24,12 +25,9 @@ beforeEach(function () {
 
 function jevResponse(Request $request, float $gate, array $selected = []): array
 {
-    $answers = ['commercial' => ['type' => 'noul', 'noul' => $gate]];
+    $answers = [];
     foreach ($request['questions'] as $name => $question) {
-        if ($name === 'commercial') {
-            continue;
-        }
-        $choice = $selected[$name] ?? 'NONE';
+        $choice = $name === 'intent' ? ($gate < 0.5 ? 'UNKNOWN' : ($selected['intent'] ?? array_values($selected)[0] ?? 'UNKNOWN')) : ($selected[$name] ?? 'NONE');
         $criteria = $question['criteria'];
         $probabilities = array_fill_keys(array_keys($criteria), 0.1 / (count($criteria) - 1));
         $probabilities[$choice] = 0.9;
@@ -48,14 +46,14 @@ function jevEvent(LiveConnector $connector, string $author, string $text, int $a
     ]);
 }
 
-test('semantic gate prevents keyword matches creating intents, product references or demand', function (string $text) {
+test('semantic abstention prevents keyword matches creating intents, product references or demand', function (string $text) {
     Http::fake(fn (Request $request) => Http::response(jevResponse($request, 0.1, ['purchase' => 'PURCHASE_REQUEST', 'price_payment' => 'PRICE_INQUIRY'])));
     $analysis = completeCommercial(commercialEvent($text));
     expect(array_column($analysis->interpretation['intents'], 'code'))->toBe(['UNKNOWN'])
         ->and($analysis->interpretation['entities'])->toBe([])
         ->and($analysis->interpretation['productReferences'])->toBe([])
         ->and($analysis->interpretation['reasonCodes'])->toContain('JEV_ABSTAINED')
-        ->and($analysis->analyzer_version)->toBe('jev-v1');
+        ->and($analysis->analyzer_version)->toBe('jev-v2');
     $this->assertDatabaseCount('commercial_demand_signals', 0);
     Http::assertSentCount(1);
 })->with(['con cuanto', 'quiero que me saludes', 'ya compré ayer', 'no quiero comprar']);
@@ -109,7 +107,7 @@ test('accepted semantic intent feeds existing copilot while historical rules are
     config(['commercial.decision_provider' => 'rules', 'commercial.analyzer_version' => 'rules-v2.4']);
     completeCommercial(jevEvent($connector, 'old-a', 'precio FS-120', 20));
     completeCommercial(jevEvent($connector, 'old-b', 'precio FS-120', 19));
-    config(['commercial.decision_provider' => 'jev', 'commercial.analyzer_version' => 'jev-v1']);
+    config(['commercial.decision_provider' => 'jev', 'commercial.analyzer_version' => 'jev-v2']);
     Http::fake(fn (Request $request) => Http::response(jevResponse($request, 0.92, ['price_payment' => 'PRICE_INQUIRY'])));
     $event = jevEvent($connector, 'new-a', 'precio FS-120', 9);
     completeCommercial($event);
@@ -120,4 +118,42 @@ test('accepted semantic intent feeds existing copilot while historical rules are
         ->assertJsonPath('recommendations.0.action', 'EXPLAIN_PRICE')
         ->assertJsonPath('recommendations.0.authors', 2);
     expect(DB::table('commercial_demand_signals')->count())->toBeGreaterThan(2);
+});
+
+test('truncated inference fails rather than promoting a regex match', function () {
+    Http::fake(function (Request $request) {
+        $response = jevResponse($request, 0.9, ['price_payment' => 'PRICE_INQUIRY']);
+        $response['usage'] = ['truncated' => true];
+
+        return Http::response($response);
+    });
+    expect(fn () => app(CommercialAnalysisService::class)->evaluate('precio casaca'))->toThrow(RuntimeException::class, 'JEV_TRUNCATED_INPUT');
+});
+
+test('semantic requests keep the complete target and reject inconsistent typed choices', function () {
+    $text = str_repeat('a', 1100).' precio casaca';
+    Http::fake(function (Request $request) use ($text) {
+        expect($request['state']['target_comment'])->toBe($text);
+        $response = jevResponse($request, 0.9, ['price_payment' => 'PRICE_INQUIRY']);
+        $response['answers']['intent']['choice'] = 'PURCHASE_REQUEST';
+
+        return Http::response($response);
+    });
+    expect(fn () => app(CommercialAnalysisService::class)->evaluate($text))->toThrow(RuntimeException::class, 'JEV_INVALID_CHOICE');
+});
+
+test('context cannot inject regex size decisions into semantic abstention', function () {
+    Http::fake(fn (Request $request) => Http::response(jevResponse($request, 0.1)));
+    $result = app(CommercialAnalysisService::class)->evaluate('38', context: ['numericSize' => ['sourceText' => '38', 'span' => [0, 2], 'value' => '38', 'reasonCode' => 'REVIEWED_SESSION_SIZE']]);
+    expect(array_column($result['intents'], 'code'))->toBe(['UNKNOWN'])
+        ->and($result['entities'])->toBe([]);
+});
+
+test('accepted unresolved products are not counted as model abstention', function () {
+    Http::fake(fn (Request $request) => Http::response(jevResponse($request, 0.9, ['price_payment' => 'PRICE_INQUIRY'])));
+    $report = app(CommercialEvaluationRunner::class)->run([
+        'datasetVersion' => 'semantic-test', 'reviewStatus' => 'synthetic',
+        'items' => [['id' => 'price', 'text' => 'precio casaca', 'intents' => ['PRICE_INQUIRY'], 'productStatus' => 'UNRESOLVED', 'evidenceDecision' => 'not_requested']],
+    ]);
+    expect($report['abstentionRate'])->toEqual(0);
 });

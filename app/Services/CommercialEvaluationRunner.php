@@ -43,7 +43,7 @@ class CommercialEvaluationRunner
                 }
             }
             $evidenceFalsePositives += $decision['decision'] === 'evidence_requested' && ($item['evidenceDecision'] ?? null) !== 'evidence_requested' ? 1 : 0;
-            $abstentions += $result['uncertainty'] !== null ? 1 : 0;
+            $abstentions += $result['action'] === 'ABSTAIN' || in_array('UNKNOWN', $actual, true) ? 1 : 0;
             if (array_diff($actual, $item['intents']) || array_diff($item['intents'], $actual) || $result['productStatus'] !== $item['productStatus'] || $decision['decision'] !== $item['evidenceDecision']) {
                 $failures[] = ['id' => $item['id'], 'actualIntents' => $actual, 'productStatus' => $result['productStatus'], 'evidenceDecision' => $decision['decision']];
             }

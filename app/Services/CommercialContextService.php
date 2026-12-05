@@ -167,7 +167,7 @@ class CommercialContextService
     public function apply(array $interpretation, array $context): array
     {
         $size = $context['numericSize'] ?? null;
-        if (is_array($size)) {
+        if (config('commercial.decision_provider') !== 'jev' && is_array($size)) {
             $interpretation['entities'] = array_values(array_filter($interpretation['entities'], fn (array $entity): bool => ! in_array($entity['type'], ['QUANTITY', 'PRODUCT_CODE'], true)));
             $interpretation['entities'][] = ['type' => 'SIZE', 'sourceText' => $size['sourceText'], 'sourceSpan' => $size['span'], 'normalizedValue' => $size['value'], 'polarity' => 'positive', 'origin' => 'inferred'];
             $interpretation['intents'] = array_values(array_filter($interpretation['intents'], fn (array $intent): bool => $intent['code'] !== 'UNKNOWN'));

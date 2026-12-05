@@ -6,7 +6,7 @@ Implementación backend del hito determinista del plan `PLN-BACK-QATURIA-MOTOR-C
 
 El proveedor por defecto en esta rama es `jev` (protocolo compatible con Laya local en CPU). No usa las intenciones regex como fallback. `rules` queda disponible exclusivamente como control de regresión y rollback explícito. El modelo recibe el comentario objetivo, hasta cinco comentarios anteriores del mismo autor y hasta ocho de otros espectadores del mismo LIVE (90 segundos, orden cronológico, anteriores también por recepción, máximo 160 caracteres cada uno). No se envían IDs de negocio, autor ni sesión. Se excluyen comentarios eliminados y bots configurados. No necesita imagen ni audio.
 
-La decisión comercial binaria y cinco familias de intenciones con opción NONE se evalúan en una solicitud. Las probabilidades no se consideran precisión medida: los umbrales iniciales (puerta 0.65, opción 0.60, margen 0.15) requieren calibración sobre un holdout anotado. La abstención no genera señales. Una respuesta inválida o error de servicio falla el análisis y permite el reintento del job; no invoca regex. La extracción literal de entidades y el catálogo se conservan como pasos posteriores, sin promover intenciones. La inferencia de talla por regex del contexto anterior se deshabilita en modo Jev.
+Una elección global de intención y cinco familias con opción NONE se evalúan en una solicitud. Una familia solo aporta una intención si coincide con la global (probabilidad global mínima 0.25), o si tiene acuerdo secundario fuerte (global de esa intención ≥0.08 y familia ≥0.90). Las compras pasadas y negativas de compra tienen categorías internas explícitas; nunca se convierten en una compra actual. Las probabilidades no se consideran precisión medida: los umbrales iniciales (categoría no comercial 0.65, opción de familia 0.60, margen 0.15) requieren calibración sobre un holdout anotado. La abstención no genera señales. Una respuesta inválida o error de servicio falla el análisis y permite el reintento del job; no invoca regex. Se envía el comentario completo; si Laya informa truncamiento del estado o preguntas, el análisis falla sin publicar señales. La extracción literal de entidades y el catálogo se conservan como pasos posteriores, sin promover intenciones. La inferencia de talla por regex del contexto anterior se deshabilita en modo Jev.
 
 ```dotenv
 COMMERCIAL_ANALYSIS_ENABLED=true
@@ -21,9 +21,17 @@ COMMERCIAL_LLM_MODE=off
 COMMERCIAL_EVIDENCE_ENABLED=false
 ```
 
-La URL debe ser alcanzable **desde el worker Laravel**, no solo desde el host. Si ya se configuró un endpoint distinto, conservarlo; el modelo es configurable (por ejemplo `pt-es`). El token opcional se configura mediante `COMMERCIAL_JEV_API_KEY`. Luego de cambiar configuración, regenerar la caché de configuración si se usa y reiniciar workers de cola. La inferencia HTTP ocurre fuera del bloqueo de sesión. El copiloto y el resumen no mezclan señales de la versión histórica con las de `jev-v1`. El reconciliador no reclasifica masivamente análisis históricos; para hacerlo selectivamente usar `commercial:reconcile --event=UUID`.
+La URL debe ser alcanzable **desde el worker Laravel**, no solo desde el host. Si ya se configuró un endpoint distinto, conservarlo; el modelo es configurable (por ejemplo `pt-es`). El token opcional se configura mediante `COMMERCIAL_JEV_API_KEY`. Luego de cambiar configuración, regenerar la caché de configuración si se usa y reiniciar workers de cola. La inferencia HTTP ocurre fuera del bloqueo de sesión. El copiloto y el resumen no mezclan señales de la versión histórica con las de `jev-v2`. El reconciliador no reclasifica masivamente análisis históricos; para hacerlo selectivamente usar `commercial:reconcile --event=UUID`.
 
-El DTO y las operaciones del frontend permanecen compatibles: `analyzerVersion=jev-v1`, `reasonCodes=JEV_INTENT_ACCEPTED/JEV_ABSTAINED/JEV_NONCOMMERCIAL`, `score=null`, `origin=rules` representa el mapeo de política del contrato v1 (no la fuente regex), y `llm.called=false` porque Jev es un modelo de decisión. La evidencia visual continúa siendo opcional.
+Para el entorno Docker local cuando Laya ya escucha en el loopback del host, ejecutar en el host (fuera de Docker):
+
+```bash
+php artisan commercial:jev-bridge --no-interaction
+```
+
+Configurar `COMMERCIAL_JEV_DOCKER_SOCKET=/run/qaturia-jev/systemone.sock` en `.env` y recrear `app`, `queue` y `scheduler` con `docker compose up -d --no-deps app queue scheduler`. Compose monta el socket privado; no expone Laya a la red. Mantener el puente y Laya activos durante las pruebas. El puente requiere `pcntl`, limita cada conexión a 20 segundos de inactividad y retira su socket con SIGTERM/SIGINT. Si se interrumpe con SIGKILL, comprobar que no queda un puente activo antes de retirar manualmente el socket residual. `COMMERCIAL_JEV_UNIX_SOCKET` es la alternativa para un proceso PHP con su propia ruta de montaje; dejarlo vacío en el host que usa TCP. Para un Laya alcanzable por red, dejar ambas variables de socket vacías y usar la URL existente.
+
+El DTO y las operaciones del frontend permanecen compatibles: `analyzerVersion=jev-v2`, `reasonCodes=JEV_INTENT_ACCEPTED/JEV_ABSTAINED/JEV_NONCOMMERCIAL`, `score=null`, `origin=rules` representa el mapeo de política del contrato v1 (no la fuente regex), y `llm.called=false` porque Jev es un modelo de decisión. La evidencia visual continúa siendo opcional.
 
 Pruebas sin persistencia:
 
@@ -33,7 +41,16 @@ php artisan commercial:evaluate --text='con cuanto' --context='{"sameAuthorComme
 php artisan commercial:evaluate --dataset=/ruta/corpus-revisado.json
 ```
 
-El corpus admite `items[].context` con esas dos listas. Comparar las métricas con una ejecución de control `COMMERCIAL_DECISION_PROVIDER=rules` (sin caché de configuración), y revisar precisión comercial, falsos positivos, abstención y latencia antes de habilitar el piloto en producción. El resultado del test HTTP simulado prueba la integración, no la calidad real del checkpoint.
+El corpus admite `items[].context` con esas dos listas. Comparar las métricas con una ejecución de control `COMMERCIAL_DECISION_PROVIDER=rules` (sin caché de configuración), y revisar precisión comercial, falsos positivos, abstención y latencia antes de habilitar el piloto en producción. El resultado del test HTTP simulado prueba la integración, no la calidad real del checkpoint. La prueba opcional `COMMERCIAL_JEV_LIVE_URL=http://127.0.0.1:8090/v1/systemone php artisan test --compact tests/Feature/CommercialJevLiveModelTest.php` consulta el checkpoint local y no persiste análisis ni demanda. El runner cuenta abstenciones por `ABSTAIN`/`UNKNOWN`; un producto aún no identificado no equivale a abstención semántica.
+
+Medición local del 2026-12-04 con Laya 0.5.12, checkpoint `multilingual` revisión `ed6524f5ce8961e6b8dbd25004fa9b8ac8e80ec5`, sobre `tests/Fixtures/commercial-v1.json` (26 mensajes sintéticos, 31 etiquetas esperadas):
+
+| Implementación | TP / FP / FN de intención | Precisión micro | Recall micro | F1 micro |
+|---|---|---|---|---|
+| Jev recibido (`jev-v1`) | 5 / 24 / 26 | 0.1724 | 0.1613 | 0.1667 |
+| Jev afinado (`jev-v2`) | 11 / 16 / 20 | 0.4074 | 0.3548 | 0.3793 |
+
+El corpus histórico de reglas sigue pasando íntegramente: fue construido para esa regresión, y estas cifras no demuestran superioridad de Jev sobre regex ni precisión de producción. La latencia observada de v2 fue p50 2865 ms / p95 2971 ms; no es una prueba de carga. Persisten errores con mensajes ambiguos y omisiones de intenciones comerciales; hace falta un corpus real anotado y calibración o entrenamiento del checkpoint antes de promover su precisión. No se entrenó ni modificó el modelo. Las pruebas reales de integración cubren precio, saludos, compras pasadas, negativas y conversación personal; las pruebas HTTP simuladas cubren las garantías de aislamiento y persistencia del backend.
 
 Los apartados siguientes documentan la implementación histórica basada en reglas; lo anterior prevalece para el piloto Jev.
 
